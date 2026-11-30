@@ -542,3 +542,14 @@ Bitcoin a pris +8,6 % en deux jours (57 250 → 62 200) : les quatre réglages, 
 pas de long « Prêt » 7 % ou plus sous son plus haut de 72 h ; le setup reste visible en « À surveiller ». Rejeu (24/11) : novembre +86,4 → +121,7 R
 (pire série 36 → 4), oct.-nov. +42,2 → +55,8 R, 2024-25 +27,8 → +67,0 R, 2025-26 +137,3 → +115,9 R.
 Suivi : seules les bougies 15 min ouvertes après l'entrée comptent (celle en cours à l'entrée pouvait toucher le stop avant).
+
+## Mise à jour du 30/11/2026 : réglages revus sur deux ans, Pullback EMA20, compteur du Suivi
+
+- Recherche sur 14 variantes (`grid.yml`) : le Radar actuel avec la pause rebond est le seul solide les deux années (+67,0 R, +115,9 R, oct.-nov.
+  +49,5 R, baisse maximale 37 et 47 R). Stop plus large ou plus serré, gain mini 2 R, mode strict, sans profils : moins bons ou une seule année.
+  RSI · Volume perd sur deux ans dans ses six versions, même dans le sens de la tendance 1J (option `srTrend`).
+- Pullback EMA20 journalier (étude 4 ans du 30/11 : mèche sur l'EMA20, clôture dessous, EMA20 < EMA50, hors 40-60 % du range 20 jours ; short,
+  stop 1,5 ATR, TP 2 R, 20 jours max ; `emaSetup`, option `ema`, `ema.yml`) : +123,8 R (2024-25), −1,1 R (2025-26), +41,7 R (oct.-nov.) ;
+  ses longs perdent (−39,2 R en 2024-25). Dans le Suivi seulement.
+- Sélecteur : Radar et Avant les mémos. Pullback EMA20, Nico et RSI · Volume joués en arrière-plan dans le Suivi pour comparaison.
+- Suivi : bouton « Remettre le compteur à zéro » (deux touches) ; les lignes d'avant restent sur le téléphone, ni comptées ni affichées.

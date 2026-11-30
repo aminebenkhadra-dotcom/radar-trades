@@ -809,22 +809,22 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     await ctx.close();
   });
 
-  await test("P26", "Réglages : Radar, Avant les mémos, Pullback EMA20 au choix ; Nico et RSI · Volume joués dans le Suivi ; compteur remis à zéro", async ok => {
+  await test("P26", "Réglages : Radar et Avant les mémos au choix ; Pullback EMA20, Nico et RSI · Volume joués dans le Suivi ; compteur remis à zéro", async ok => {
     const { ctx, page, errors } = await open(browser, { init: `if(!sessionStorage.getItem("s")){sessionStorage.setItem("s","1");localStorage.setItem("radar-settings",JSON.stringify({alv:"12",strict:0,prof:false,nt43:1,nt44:1,nt45:1,nt46:1,profOk:true,account:1000}))}` });
     await waitScan(page);
     const h = await page.evaluate(() => ({ btn: [...document.querySelectorAll("#view-home .pseg [data-preset]")].map(b => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")),
       seen: Object.keys(JSON.parse(localStorage.getItem("radar-seen-p") || "{}")).length, o: [radarPreset.opts("radar"), radarPreset.opts("avant"), radarPreset.opts("nico")] }));
-    ok(h.btn.join() === "Radar*,Avant les mémos,Pullback EMA20", "accueil : " + h.btn.join(" | "));
+    ok(h.btn.join() === "Radar*,Avant les mémos", "accueil : " + h.btn.join(" | "));
     ok(h.o[0].big === h.o[0].prof && h.o[0].oiTag === 1 && h.o[1].prof === 1 && !h.o[1].big && !h.o[1].oiTag && h.o[2].big2 && h.o[2].dz && h.o[2].nicoPts && !h.o[2].prof, "options : Avant = profils gagnants seuls ; Nico = gros niveaux des deux côtés, zone morte, pivots, sans la règle de profil");
     const v = await page.evaluate(() => { const r = radarPreset.results().find(x => x.plan && x.h4) || radarPreset.results().find(x => x.h4), a = r.a || r.price * 0.01,
       s = { dir: 1, st: "ready", lvl: r.price * 0.99, n: 3, rsi: 28, rsiNow: 34, vol: 1.8, a4: a, plan: { entry: r.price, sl: r.price * 0.98, tp1: r.price * 1.04, tp2: r.price * 1.04, rr: 2 } },
       x = radarPreset.alt(r, s, "sr"), html = radarPreset.card(x); return { g: x.gates.length, ok: x.gates.filter(g => g.ok).length, st: x.st, card: /RSI · Volume · Niveau 4H/.test(html) && /Rejet/.test(html), sz: !!x.sz }; });
     ok(v.g === 6 && v.ok === 6 && v.card && v.sz, "setup RSI · Volume : 6 contrôles validés, carte et taille (" + v.st + ")");
     await nav(page, "l1");
-    await page.click("#view-scan .pseg [data-preset=ema]");
-    const em = await page.evaluate(() => ({ p: radarPreset.get(), kinds: [...new Set(radarPreset.results().filter(r => r.plan).map(r => r.kind || "trend"))], n: radarPreset.results().length,
-      pressed: document.querySelector("#view-scan .pseg [aria-pressed=true]").dataset.preset }));
-    ok(em.p === "ema" && em.pressed === "ema" && em.n > 0 && em.kinds.every(k => k === "ema"), "Pullback EMA20 choisi : seulement ses setups (" + (em.kinds.join(",") || "aucun pour l'instant") + "), " + em.n + " cryptos");
+    await page.click("#view-scan .pseg [data-preset=avant]");
+    const em = await page.evaluate(() => ({ p: radarPreset.get(), pressed: document.querySelector("#view-scan .pseg [aria-pressed=true]").dataset.preset, ema: radarPreset.list(radarPreset.results(), "ema").filter(r => r.plan).every(r => r.kind === "ema") }));
+    ok(em.p === "avant" && em.pressed === "avant" && em.ema, "Avant les mémos choisi ; liste Pullback EMA20 faite de ses seuls setups");
+    await page.click("#view-scan .pseg [data-preset=radar]");
     const old = await page.evaluate(() => { radarPreset.set("nico"); return radarPreset.get(); });
     ok(old === "radar", "Nico n'est plus au choix : on reste sur Radar");
     const ev = await page.evaluate(() => { const r = radarPreset.results().find(x => x.h4) , a = r.a || r.price * 0.02,
