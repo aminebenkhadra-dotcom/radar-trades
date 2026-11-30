@@ -1,0 +1,60 @@
+name: Grid check v42
+# Study of 30/11/2026 (« quelle est la meilleure approche sur deux ans »): every variant replayed on 2024-25 (A), 2025-26 (B) and
+# October-November 2026 (C), 60 markets by volume, fees included; a variant counts only if it wins both years. Published to branch grid-v42.
+on:
+  push:
+    branches: [grid-run]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        period:
+          - { id: A, start: "2024-09", end: "2025-10" }
+          - { id: B, start: "2025-10", end: "2026-10" }
+          - { id: C, start: "2026-10", end: "2026-11" }
+        v:
+          - { id: radar,      k: radar, o: '"prof":1,"big":1,"reb":7' }
+          - { id: radar-reb0, k: radar, o: '"prof":1,"big":1,"reb":0' }
+          - { id: radar-rr2,  k: radar, o: '"prof":1,"big":1,"reb":7,"minRR":2' }
+          - { id: radar-rr25, k: radar, o: '"prof":1,"big":1,"reb":7,"minRR":2.5' }
+          - { id: radar-slk8, k: radar, o: '"prof":1,"big":1,"reb":7,"slk":0.8' }
+          - { id: radar-slk3, k: radar, o: '"prof":1,"big":1,"reb":7,"slk":0.3' }
+          - { id: radar-strict, k: radar, o: '"prof":1,"big":1,"reb":7,"strict":1' }
+          - { id: base-reb7,  k: radar, o: '"reb":7' }
+          - { id: sr-t1,      k: sr, o: '"sr":1,"srTrend":1' }
+          - { id: sr-t2,      k: sr, o: '"sr":1,"srTrend":2' }
+          - { id: sr-t2-lo25, k: sr, o: '"sr":1,"srTrend":2,"srLo":25' }
+          - { id: sr-t2-v2,   k: sr, o: '"sr":1,"srTrend":2,"srVol":2' }
+          - { id: sr-t2-n3,   k: sr, o: '"sr":1,"srTrend":2,"srN":3' }
+          - { id: sr-t2-rr2,  k: sr, o: '"sr":1,"srTrend":2,"srRR":2' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and replay
+        env: { START: "${{ matrix.period.start }}", END: "${{ matrix.period.end }}" }
+        run: |
+          node tools/backtest/fetch.js klines data 2>&1 | tail -2
+          mkdir -p r out
+          for p in 0 1 2 3; do TAG=v42 node tools/backtest/ref.js data r 2 $p/4 '{"slsw":24,"slmode":"flag",${{ matrix.v.o }}}' & done; wait
+          node tools/backtest/presets42.js r ${{ matrix.v.k }} > out/${{ matrix.period.id }}-${{ matrix.v.id }}.json; cat out/*.json | head -c 400
+      - uses: actions/upload-artifact@v4
+        with: { name: "g-${{ matrix.period.id }}-${{ matrix.v.id }}", path: out }
+  gather:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: all, merge-multiple: true }
+      - name: Publish
+        run: |
+          cd all && git init -q -b grid-v42
+          git config user.name radar-backtest && git config user.email noreply@github.com
+          git add -A && git commit -qm "Grid check" && git push -q -f "$REMOTE" grid-v42

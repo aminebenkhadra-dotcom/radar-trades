@@ -1150,6 +1150,9 @@ function btStep(S,n){
     if(S.first===null)S.first=m[i].t;
     /* o.sr (réglage RSI · Volume · Niveaux): only those trades, no trend setup */
     if(o.sr){S.evals++;var sx=srSetup(F.get("h4",200),F.get("h1",200),o);
+      /* o.srTrend (study of 30/11/2026): 1 = with the daily trend or a neutral one, 2 = with the daily trend only */
+      var sbd=o.srTrend?bias(d1.length>90?d1.slice(-90):d1):0;
+      if(sx&&o.srTrend&&!(sx.dir===sbd||(o.srTrend===1&&sbd===0)))sx=null;
       if(sx&&sx.st==="ready"&&(!o.srSide||sx.dir===+o.srSide)){var sp=sx.plan,sR=Math.abs(sp.entry-sp.sl),sres=btResolve(m,i,sp,sx.dir,N,cost);
         if(sres.how!=="open")S.trades.push({t:m[i].t,x:m[sres.j].t,dir:sx.dir,entry:sp.entry,sl:sp.sl,tp:sp.tp1,how:sres.how,r:sres.r,rp:+(sR/sp.entry*100).toFixed(3),cf:"sr",kind:"sr",cr:cost*sp.entry/sR,hs:[]});
         S.free=sres.j+17}
