@@ -458,6 +458,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
 .pseg button[aria-pressed="true"]{background:var(--accent,#f0b90b);color:#111}
 .pdesc{margin:0 2px 8px}
 .cf-ok{color:var(--pos,#2ebd85)!important}.cf-form{color:var(--muted)!important}.cf-no{color:var(--warn,#f0b90b)!important}
+.trk-reset{margin:6px 0 2px}.trk-reset button{border:1px solid var(--line,#2a2f36);background:transparent;color:var(--muted);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600}
 .tcmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 6px}
 .tcr{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line,#2a2f36);background:var(--surface);border-radius:12px;padding:10px 12px;color:var(--ink)}
 .tcr.on{border-color:var(--accent,#f0b90b)}
@@ -529,7 +530,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
     <button class="hm-mkt" type="button" id="hm-mkt" data-go="mkt" hidden></button>
     <div class="hm-sec"><div class="hm-h"><h2>Trades proposés</h2></div><div class="sleg hm-leg"><i class="kg"></i>Prêt<i class="ko"></i>En cours<i class="kr"></i>Pas de trade</div>
       <div class="hm-lv" id="hm-lv"></div></div>
-    <div class="hm-sec"><div class="hm-h"><h2>Réglage</h2></div><div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="nico">Nico</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="sr">RSI · Volume</button></div><div class="sub pdesc"></div></div>
+    <div class="hm-sec"><div class="hm-h"><h2>Réglage</h2></div><div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="ema">Pullback EMA20</button></div><div class="sub pdesc"></div></div>
     <form class="hm-one" id="hm-one"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><input id="hm-sym" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Analyser une crypto, ex. SOL" aria-label="Crypto à analyser"><button class="take" type="submit">Analyser</button></form>
     <div class="hm-sec"><div class="hm-h"><h2>Mes trades</h2></div><div class="hm-grid" id="hm-g1"></div></div>
     <div class="hm-sec"><div class="hm-h"><h2>Marché</h2></div><div class="hm-grid" id="hm-g2"></div></div>
@@ -537,7 +538,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
   </section>
 
   <section class="view" id="view-scan" hidden>
-  <div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="nico">Nico</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="sr">RSI · Volume</button></div><div class="sub pdesc"></div>
+  <div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="ema">Pullback EMA20</button></div><div class="sub pdesc"></div>
   <div class="lvseg" id="lvseg" role="group" aria-label="Level"><button type="button" data-go="l12345">Global</button><button type="button" data-go="l1">Level 1</button><button type="button" data-go="l2">Level 2</button><button type="button" data-go="l3">Level 3</button><button type="button" data-go="l4">Level 4</button><button type="button" data-go="l5">Level 5</button></div>
   <div class="vseg" id="vseg" role="group" aria-label="Affichage"><button type="button" data-vue="simple">Vue simple</button><button type="button" data-vue="detail">Vue détaillée</button></div>
   <button class="mline" type="button" id="mkt-line" hidden></button>
@@ -685,7 +686,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
 (function(){
 "use strict";
 var NONCRYPTO="USDC,BTCDOM,PAXG,XAUT,XAU,XAG,XPT,XPD,CL,BZ,NATGAS,COPPER,USDBRL,AAPL,MSFT,NVDA,TSLA,AMZN,GOOGL,META,AMD,INTC,NFLX,COIN,MSTR,PLTR,HOOD,AVGO,TSM,ASML,ORCL,CRM,ADBE,IBM,CSCO,QCOM,MU,UBER,BABA,PDD,JPM,GS,WMT,COST,MCD,KO,NKE,DIS,XOM,LLY,MRK,UNH,MRNA,NVO,GME,AMC,RIVN,SOFI,PYPL,SHOP,SNOW,CRWD,PANW,NET,DDOG,MDB,ZS,ARM,SMCI,DELL,HPE,WDC,SNDK,MRVL,LRCX,AMAT,KLAC,TXN,RDDT,RKLB,IONQ,MARA,CRCL,CRWV,SPY,QQQ,IWM,SMH,SOXL,SOXS,TQQQ,SQQQ,TSLL,NVDL,UVXY,TMF,TBT,GDX,XLE,XBI,EWY,EWJ,EWT,EWZ,BRKB,OPENAI,ANTHROPIC,SPCX,SAMSUNG,SKHYNIX,TENCENT,MEITUAN,HYUNDAI,SONY,NAVER";
-var DEF={preset:"radar",trkTab:"",nt43:0,nt44:0,nt45:0,nt46:0,abrut:true,alv:"12",exlv:2,side:"both",acsync:true,account:1000,bmode:"pct",risk:2,budget:20,lev:5,mtype:"isolated",margin:25,totrisk:6,dayloss:6,minvol:20,fee:0.05,slip:0.02,mmr:1,exclude:"",a10:false,a50:false,amin:15,atr:false,strict:2,minrr:1.5,slk:0.5,feecap:8,tmode:"signal",profOk:false,profAt:0};
+var DEF={preset:"radar",trkTab:"",trkFrom:0,nt43:0,nt44:0,nt45:0,nt46:0,abrut:true,alv:"12",exlv:2,side:"both",acsync:true,account:1000,bmode:"pct",risk:2,budget:20,lev:5,mtype:"isolated",margin:25,totrisk:6,dayloss:6,minvol:20,fee:0.05,slip:0.02,mmr:1,exclude:"",a10:false,a50:false,amin:15,atr:false,strict:2,minrr:1.5,slk:0.5,feecap:8,tmode:"signal",profOk:false,profAt:0};
 var MAXDEEP=60;
 /* scanner levels, by market capitalisation rank (CoinGecko). A background run may watch several: "l12" is levels 1 and 2 */
 var LEVELS={1:[1,30],2:[31,60],3:[61,200],4:[201,400],5:[401,1000]};
@@ -2203,12 +2204,17 @@ function opts(p){p=p||preset();var o={strict:+S.strict,minRR:+S.minrr||1.5,slk:+
   return o}
 /* ---------- réglages (26/11/2026): four sets of rules to choose from. The one chosen makes the lists, the « Prêt » and the notifications;
    the Suivi plays the four side by side on every scan, so their results can be compared on the same days ---------- */
-var PRESETS=[["radar","Radar","Règles actuelles de l'appli · rejeu sur deux ans : +165 R (conseillé)"],["nico","Nico","Points des mémos Nico : gros niveaux, zone morte, pivots, force face à BTC, mode range, sortie à l'inversion, demi-taille · rejeu sur deux ans : −329 R"],
-  ["avant","Avant les mémos","Règles du 23/11 : « Prêt » seulement pour les profils gagnants · rejeu sur deux ans : +160 R"],["sr","RSI · Volume","Rebond sur un support ou rejet sous une résistance 4H, RSI extrême et volume fort, longs et shorts · rejeu sur deux ans : −391 R"]];
+/* 30/11/2026: the selector keeps the réglages that win on two years (Radar, Avant les mémos, Pullback EMA20); Nico and RSI · Volume lose
+   on two years and only stay in the Suivi, played in the background for comparison (Amine: « garde-moi pour le suivi les options Nico ») */
+var PRESETS=[["radar","Radar","Règles actuelles de l'appli avec la pause rebond · rejeu : +67 R (2024-25), +116 R (2025-26) · conseillé",1],
+  ["avant","Avant les mémos","Règles du 23/11 : « Prêt » seulement pour les profils gagnants · rejeu sur deux ans : +160 R",1],
+  ["ema","Pullback EMA20","Journalier : la mèche touche l'EMA20 et la clôture reste dessous, EMA20 sous EMA50, hors du milieu du range · short, stop 1,5 ATR, TP 2 R · EMA_RES",1],
+  ["nico","Nico","Points des mémos Nico · rejeu sur deux ans : −329 R · dans le Suivi seulement",0],
+  ["sr","RSI · Volume","Rebond ou rejet sur un niveau 4H, RSI extrême, volume fort · rejeu sur deux ans : −391 R · dans le Suivi seulement",0]];
 /* two-year replay of 26/11/2026 (presets.yml, 60 markets, fees included): radar +27.8 R (2024-25) and +137.3 R (2025-26), avant +27.7 and
    +132.6, nico −162.6 and −166.2 (its range mode alone −128.8 and −199.7), RSI · Volume −327.1 and −63.7 (thresholds 35 and volume 1.2 lost
    too); October-November 2026, Levels 1 to 3: radar +94.5, avant +94.5, nico −51.3, RSI · Volume +8.9 */
-function preset(){var p=S.preset;return PRESETS.some(function(x){return x[0]===p})?p:"radar"}
+function preset(){var p=S.preset;return PRESETS.some(function(x){return x[0]===p&&x[3]})?p:"radar"}
 function presetName(p){var x=PRESETS.filter(function(y){return y[0]===p})[0];return x?x[1]:"Radar"}
 /* Nico (memo of 24/11, point 7; memo 2, point 2): half size before a strong announcement (within 24 hours) or outside the top 20 */
 function nicoHalf(r){var a=null;try{a=annSoon(24)}catch(e){}return(r&&r.cap>20)||!!a}
@@ -2217,6 +2223,7 @@ function presetSetup(b,s,kind){var r=Object.assign({},b),p=s.plan,a4=s.a4||b.a||
   r.base=b;r.kind=kind;r.dir=s.dir;r.plan={entry:p.entry,sl:p.sl,tp1:p.tp1,tp2:p.tp2,rr:p.rr,rr2:p.rr};r.st=r.ste=s.st||"ready";
   r.blk=[];r.miss=[];r.flow=null;r.book=null;r.sq=null;r.trig=null;r.keys=[];r.need=[];r.tm=false;r.tmBlock=false;r.oiTag=null;
   r.dist=r.st==="ready"?0:Math.abs(b.price-p.entry)/(b.a||1);r.distPct=Math.abs(b.price-p.entry)/b.price*100;
+  if(kind==="ema")a4=s.a*0.4;
   r.z={lo:(kind==="sr"?s.lvl:p.entry)-0.25*a4,hi:(kind==="sr"?s.lvl:p.entry)+0.25*a4,kind:"sr",n:s.n||1};
   var R=Math.abs(p.entry-p.sl),c=fee*p.entry;r.rrNet=R>0?(Math.abs(p.tp1-p.entry)-c)/(R+c):p.rr;r.costPct=R>0?c/R*100:null;
   function g(k,label,st,head,t){return{k:k,label:label,ok:st==="ok",st:st,head:head,items:[{k:st,t:t}]}}
@@ -2227,6 +2234,12 @@ function presetSetup(b,s,kind){var r=Object.assign({},b),p=s.plan,a4=s.a4||b.a||
     g("vol","Volume",s.vol>=1.5?"ok":"mid",fr(s.vol,1)+"× la normale","Volume de la dernière bougie 1H : "+fr(s.vol,1)+" fois la moyenne des 20 précédentes (1,5 fois demandé)"),
     g("tp","Objectif","ok","R:R "+fr(p.rr,1),"TP au prochain niveau 4H, ou à 2 R s'il n'y en a pas ; 3 R au plus"),
     g("trend","Tendance",ag,ag==="ok"?"dans le sens du 1J":"contre le 1J",ag==="ok"?"Dans le sens de la tendance 1J":"Contre la tendance 1J : un rebond, à prendre sans le laisser courir")];
+  else if(kind==="ema")r.gates=[g("trend","Tendance 1J","ok","EMA20 sous EMA50","EMA20 journalière sous l'EMA50 : tendance baissière"),
+    g("touch","Pullback","ok","mèche sur l'EMA20","La bougie d'hier a touché l'EMA20 ("+px(s.ema)+") et a clôturé dessous"),
+    g("range","Hors milieu du range","ok",fr(s.pos*100,0)+" % du range","Clôture à "+fr(s.pos*100,0)+" % du range des 20 derniers jours (le milieu, 40 à 60 %, est écarté)"),
+    g("entry","Entrée",r.st==="ready"?"ok":"mid",r.st==="ready"?"près de la clôture":"prix parti",r.st==="ready"?"Prix encore à moins de 0,3 ATR de la clôture d'hier":"Le prix s'est éloigné de plus de 0,3 ATR de la clôture d'hier : entrée moins bonne"),
+    g("sl","Stop","ok","1,5 ATR","Stop à 1,5 ATR journalier ("+px(p.sl)+"), sortie au plus tard après 20 jours"),
+    g("tp","Objectif","ok","2 R","TP à 2 fois le risque ("+px(p.tp1)+")")];
   else r.gates=[g("mkt","Marché sans tendance","ok","ADX 4H sous 20","ADX 4H sous 20 : marché en range, mode de Nico"),g("va","Zone de valeur","ok",L?"bas de zone":"haut de zone",(L?"Achat près du bas":"Vente près du haut")+" de la zone de valeur 4H (les 120 dernières bougies)"),
     g("rej","Rejet","ok","bougie 1H revenue","La dernière bougie 1H est sortie de la zone puis y est revenue"),g("tp","Objectif","ok","point de contrôle","TP au prix le plus échangé de la zone (point de contrôle)"),
     g("rr","R:R",p.rr>=1.5?"ok":"mid","R:R "+fr(p.rr,1),"Gain prévu "+fr(p.rr,1)+" fois le risque"),g("trend","Tendance",ag,ag==="ok"?"dans le sens du 1J":"neutre ou contre","Tendance 1J : "+(b.bd>0?"haussière":b.bd<0?"baissière":"neutre"))];
@@ -2238,6 +2251,7 @@ function noneView(b,t){var r=Object.assign({},b);r.base=b;r.plan=null;r.st="none
 /* the list of a scan seen with the rules of réglage p (bases: the trend reading of every crypto, judged with p's options) */
 function presetList(list,p){p=p||preset();var out=list.map(function(x){var b=x.base||x;
     if(p==="sr")return b.srs?presetSetup(b,b.srs,"sr"):noneView(b,"Pas de rebond ni de rejet sur un niveau 4H avec RSI extrême");
+    if(p==="ema")return b.emas?presetSetup(b,b.emas,"ema"):noneView(b,"Pas de pullback sur l'EMA20 journalière hier");
     if(p==="nico"&&b.rngs&&(!b.plan||b.dist>0.5))return presetSetup(b,b.rngs,"rng");
     if(p==="nico"&&b.plan&&b.h1t)b.inv=lastSwing(b.h1t,b.dir,3);
     return b});
@@ -2246,6 +2260,7 @@ function presetList(list,p){p=p||preset();var out=list.map(function(x){var b=x.b
 function presetReady(bases,p){var out=[],O=opts(p);O.quiet=true;
   bases.forEach(function(b){
     if(p==="sr"){if(b.srs&&b.srs.st==="ready")out.push(presetSetup(b,b.srs,"sr"));return}
+    if(p==="ema"){if(b.emas&&b.emas.st==="ready")out.push(presetSetup(b,b.emas,"ema"));return}
     if(p==="nico"&&b.rngs&&(!b.plan||b.dist>0.5)){out.push(presetSetup(b,b.rngs,"rng"));return}
     if(!b.plan||!b.z)return;var c=Object.assign({},b);judge(c,O);c.ste=c.st;c.pr=p;finalize(c);if(c.st==="ready")out.push(c)});
   return out}
@@ -2383,12 +2398,12 @@ function scan(m){
       return Promise.all([klines(c.sym,"4h",200,80),klines(c.sym,"1h",200,80),klines(c.sym,"1d",400,55).catch(function(){return c.d1})]).then(function(k){
         var r=analyze(c.base,k[2],k[0],k[1],ctx,O);r.vol=c.vol;r.full=c.sym;if(c.cap)r.cap=c.cap;if(isFinite(c.fund))r.fund=c.fund;
         /* réglages RSI · Volume and Nico (range mode): read on the same candles, whatever the réglage chosen, for the Suivi */
-        r.srs=srSetup(k[0],k[1]);r.rngs=rngSetup(k[0],k[1]);if(!r.h1t)r.h1t=k[1].slice(-49);return verdict(r,O)})
+        r.srs=srSetup(k[0],k[1]);r.rngs=rngSetup(k[0],k[1]);r.emas=emaSetup(k[2]);if(!r.h1t)r.h1t=k[1].slice(-49);return verdict(r,O)})
     },function(d,t){progress("Étape 2/3 : tendance, zones, contexte",d,t,40,80)})
   }).then(function(p2){
     if(!p2.out.length&&p2.last)throw p2.last;
     var good=p2.out.filter(function(r){return r.plan}).sort(rank);
-    if(top){none=p2.out.filter(function(r){return!r.plan});none.forEach(function(r){if(!r.srs&&!r.rngs)delete r.h4})}
+    if(top){none=p2.out.filter(function(r){return!r.plan});none.forEach(function(r){if(!r.srs&&!r.rngs&&!r.emas)delete r.h4})}
     f.setups=good.length;f.deep=p2.out.length;f.near=good.filter(function(r){return r.dist<=0.5}).length;f.why={};
     p2.out.forEach(function(r){if(!r.plan){var k=r.why&&r.why[0]?r.why[0].t:"Aucune zone d'entrée exploitable";f.why[k]=(f.why[k]||0)+1}});
     /* the 15-minute trigger only matters near the zone: read the setups near their zone first, the largest caps first among them.
@@ -2606,7 +2621,7 @@ function card(r,n,force){
    +'<span><span class="sym">'+(n?'<span class="rank">N°'+n+"</span>":"")+sy+'<small>USDT</small></span><span class="px">'+px(r.price)+"</span></span>"
    +'<span class="tags"><span class="pill '+dirL+'">'+(r.dir>0?"Long":"Short")+'</span><span class="st '+r.st+'">'+STL[r.st]+"</span>"+(r.seen?'<span class="when">'+(r.st==="ready"&&r.rdy?"prêt à "+hmd(r.rdy):"reco à "+hmd(r.seen))+"</span>":"")+"</span>"
    +'<span class="chips">'+(r.cap&&lvAt(r.cap)?'<span class="lvc">'+lvName(lvAt(r.cap))+" · n°"+r.cap+"</span>":"")+'<span class="'+(r.bd>0?"up":r.bd<0?"dn":"")+'">1J '+arrow(r.bd)+'</span><span class="'+(r.b4>0?"up":"dn")+'">4H '+arrow(r.b4)+"</span><span>RSI 1H "+Math.round(r.r1)+"</span>"
-   +(r.gates?"<span>"+dots(r)+"</span>":"")+confChip(r)+(r.kind==="sr"?"<span>RSI · Volume · Niveau 4H</span>":r.kind==="rng"?"<span>Mode range (Nico)</span>":"")+(r.half?'<span class="dn">Demi-taille (Nico)</span>':"")+(MKT&&MKT.side?'<span class="'+(r.dir===MKT.side?"up":"dn")+'">'+(r.dir===MKT.side?"Sens du marché":"Contre le marché")+"</span>":"")+"<span>"+(r.dist===0?"Dans la zone":"Zone à "+pct(r.distPct))+"</span><span>R:R "+fr(r.rrNet||r.plan.rr,1)+"</span>"+(r.st!=="ready"&&r.stWhy&&r.stWhy.length?'<span class="dn">'+esc(r.stWhy[0].length>48?r.stWhy[0].slice(0,46)+"…":r.stWhy[0])+"</span>":"")+(r.book?'<span class="'+((r.dir>0?r.book.bid:100-r.book.bid)>=55?"up":(r.dir>0?r.book.bid:100-r.book.bid)<45?"dn":"")+'">Carnet '+Math.round(r.book.bid)+" % ach.</span>":"")+(r.sq&&(r.dir>0?r.sq.dn:r.sq.up)>=60?'<span class="dn">Squeeze contre</span>':"")+(r.sq&&(r.dir>0?r.sq.up:r.sq.dn)>=60?'<span class="up">Squeeze pour</span>':"")+(r.flow&&r.flow.v!=="mid"?'<span class="'+(r.flow.v==="ok"?"up":"dn")+'">Flux '+(r.flow.v==="ok"?"pour":"contre")+"</span>":"")+(r.cap&&!lvAt(r.cap)?"<span>Cap. n°"+r.cap+"</span>":"")+(r.vol?"<span>Vol "+vol(r.vol)+"</span>":"")
+   +(r.gates?"<span>"+dots(r)+"</span>":"")+confChip(r)+(r.kind==="sr"?"<span>RSI · Volume · Niveau 4H</span>":r.kind==="rng"?"<span>Mode range (Nico)</span>":r.kind==="ema"?"<span>Pullback EMA20 · 1J</span>":"")+(r.half?'<span class="dn">Demi-taille (Nico)</span>':"")+(MKT&&MKT.side?'<span class="'+(r.dir===MKT.side?"up":"dn")+'">'+(r.dir===MKT.side?"Sens du marché":"Contre le marché")+"</span>":"")+"<span>"+(r.dist===0?"Dans la zone":"Zone à "+pct(r.distPct))+"</span><span>R:R "+fr(r.rrNet||r.plan.rr,1)+"</span>"+(r.st!=="ready"&&r.stWhy&&r.stWhy.length?'<span class="dn">'+esc(r.stWhy[0].length>48?r.stWhy[0].slice(0,46)+"…":r.stWhy[0])+"</span>":"")+(r.book?'<span class="'+((r.dir>0?r.book.bid:100-r.book.bid)>=55?"up":(r.dir>0?r.book.bid:100-r.book.bid)<45?"dn":"")+'">Carnet '+Math.round(r.book.bid)+" % ach.</span>":"")+(r.sq&&(r.dir>0?r.sq.dn:r.sq.up)>=60?'<span class="dn">Squeeze contre</span>':"")+(r.sq&&(r.dir>0?r.sq.up:r.sq.dn)>=60?'<span class="up">Squeeze pour</span>':"")+(r.flow&&r.flow.v!=="mid"?'<span class="'+(r.flow.v==="ok"?"up":"dn")+'">Flux '+(r.flow.v==="ok"?"pour":"contre")+"</span>":"")+(r.cap&&!lvAt(r.cap)?"<span>Cap. n°"+r.cap+"</span>":"")+(r.vol?"<span>Vol "+vol(r.vol)+"</span>":"")
    +"</span></button>";
   if(open){var p=r.plan;finalize(r);
     h+='<div class="detail"><canvas id="cv" aria-label="Bougies 4H avec entrée, stop et objectifs"></canvas>'+statusBox(r)
@@ -3441,8 +3456,10 @@ function trkStat(a){var done=a.filter(function(x){return x.res&&x.res.k!=="run"}
     totU=done.reduce(function(s,x){var u=trkUsd(x);return s+(u&&u.pnl!==null?u.pnl:0)},0),hasU=done.some(function(x){return trkUsd(x)});
   return{done:done,n:done.length,w:w,tot:tot,totU:totU,hasU:hasU,run:a.length-done.length}}
 /* the Suivi (26/11/2026): the four réglages compared on the same days, then the lines of the one picked */
-function renderTrk(){var el=$("view-trk");if(!el)return;var all=trkLoad(),tab=S.trkTab&&PRESETS.some(function(x){return x[0]===S.trkTab})?S.trkTab:preset();
-  var h='<div class="lvh"><h2>Suivi des trades proposés</h2><span class="sub">les quatre réglages joués en même temps sur les vrais prix, entrée, stop et TP1, frais compris</span></div>';
+function renderTrk(){var el=$("view-trk");if(!el)return;var from=+S.trkFrom||0,all=trkLoad().filter(function(x){return x.t>=from}),tab=S.trkTab&&PRESETS.some(function(x){return x[0]===S.trkTab})?S.trkTab:preset();
+  var h='<div class="lvh"><h2>Suivi des trades proposés</h2><span class="sub">les réglages joués en même temps sur les vrais prix, entrée, stop et TP1, frais compris'+(from?" · compteur remis à zéro le "+hmd(from):"")+'</span></div>'
+    /* 30/11/2026: a reset of the counter; the lines before it are kept on the phone but no longer counted nor shown */
+    +'<div class="trk-reset"><button type="button" id="trk-zero" class="btn-ghost">'+(trkZeroArm?"Toucher encore pour confirmer":"Remettre le compteur à zéro")+"</button></div>";
   var st={};PRESETS.forEach(function(P){st[P[0]]=trkStat(all.filter(function(x){return(x.p||"radar")===P[0]}))});
   var best=null;PRESETS.forEach(function(P){var x=st[P[0]];if(x.n>=5&&(!best||x.tot>st[best].tot))best=P[0]});
   h+='<div class="tcmp">'+PRESETS.map(function(P){var x=st[P[0]];
@@ -3451,7 +3468,7 @@ function renderTrk(){var el=$("view-trk");if(!el)return;var all=trkLoad(),tab=S.
       +'<em class="'+(x.tot>0?"pos":x.tot<0?"neg":"")+'">'+(x.n?(x.hasU?trkMoney(x.totU,1)+" · ":"")+sgn(x.tot,1)+" R":"–")+"</em></button>"}).join("")+"</div>"
     +'<div class="sub">'+(best?"Meilleur total pour l'instant : "+esc(presetName(best))+". ":"")+"Il faut au moins 20 trades terminés par réglage pour comparer sérieusement.</div>";
   var a=all.filter(function(x){return(x.p||"radar")===tab}).reverse(),x=st[tab];
-  if(!a.length){el.innerHTML=h+'<div class="empty">Rien encore pour « '+esc(presetName(tab))+' ». Chaque trade que ce réglage met en vert, dans un scan ou en arrière-plan, arrive ici et se joue tout seul.</div>';return}
+  if(!a.length){el.innerHTML=h+'<div class="empty">Rien encore pour « '+esc(presetName(tab))+' »'+(from?" depuis la remise à zéro":"")+'. Chaque trade que ce réglage met en vert, dans un scan ou en arrière-plan, arrive ici et se joue tout seul.</div>';return}
   h+='<div class="funnel plain" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div><b>'+x.n+"</b><span>terminés</span></div>"
     +'<div><b class="pos">'+x.w+"</b><span>gagnants"+(x.n?" · "+fr(x.w/x.n*100,0)+" %":"")+"</span></div>"
     +'<div><b class="'+(x.tot>=0?"pos":"neg")+'">'+(x.hasU?trkMoney(x.totU,1):sgn(x.tot,1)+" R")+"</b><span>total"+(x.hasU?" · "+sgn(x.tot,1)+" R":"")+"</span></div>"
@@ -3462,6 +3479,10 @@ function renderTrk(){var el=$("view-trk");if(!el)return;var all=trkLoad(),tab=S.
       +(u?'<span class="trk-u">taille '+trkMoney(u.n)+" · risque "+trkMoney(u.b)+(x.half?" (demi-taille Nico)":"")+(x.kind==="rng"?" · mode range":"")+"</span>":"")+"</div>"}).join("")+"</div>"
     +'<div class="sub">Entrée au prix du marché au moment où le setup est passé « Prêt » pour ce réglage, stop et TP1 du plan. Nico : sortie quand une bougie 1H clôture au-delà du dernier sommet ou creux contre le trade, et demi-taille avant une annonce forte ou hors top 20. Montants en USDT avec ton risque par trade de Réglages. Une bougie qui touche le stop et le TP compte comme stop. Gardé sur ce téléphone.</div>';
   el.innerHTML=h}
+var trkZeroArm=0;
+document.addEventListener("click",function(e){var z=e.target.closest&&e.target.closest("#trk-zero");if(!z)return;
+  if(!trkZeroArm){trkZeroArm=setTimeout(function(){trkZeroArm=0;if(view==="trk")renderTrk()},5000);renderTrk();return}
+  clearTimeout(trkZeroArm);trkZeroArm=0;S.trkFrom=Date.now();saveSettings();renderTrk()});
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-trktab]");if(b){S.trkTab=b.dataset.trktab;saveSettings();renderTrk()}});
 function renderAft(){
   var el=$("view-aft");if(!el)return;AF=aftLoad();
@@ -3694,7 +3715,7 @@ function analyzeOne(base){
     return Promise.all([klines(x.full,"4h",200,60),klines(x.full,"1h",200,60),get("ticker/24hr?"+q,true).catch(nul),get("premiumIndex?"+q,true).catch(nul),
       klines(x.full,"1d",400,20).catch(function(){return x.d1}),btcContext().catch(nul),exInfo().catch(nul)]).then(function(k){
       var O=opts(),r=analyze(x.full.replace(/USDT$/,""),k[4],k[0],k[1],{btc:k[5]},O);r.full=x.full;
-      r.srs=srSetup(k[0],k[1]);r.rngs=rngSetup(k[0],k[1]);if(!r.h1t)r.h1t=k[1].slice(-49);
+      r.srs=srSetup(k[0],k[1]);r.rngs=rngSetup(k[0],k[1]);r.emas=emaSetup(k[4]);if(!r.h1t)r.h1t=k[1].slice(-49);
       if(k[2]&&isFinite(+k[2].quoteVolume))r.vol=+k[2].quoteVolume;
       if(k[3]&&isFinite(+k[3].lastFundingRate))r.fund=+k[3].lastFundingRate;
       if(!r.plan)return verdict(r,O);

@@ -809,25 +809,28 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     await ctx.close();
   });
 
-  await test("P26", "Réglages : Radar, Nico, Avant les mémos, RSI · Volume ; la liste suit le réglage, le Suivi joue les quatre", async ok => {
+  await test("P26", "Réglages : Radar, Avant les mémos, Pullback EMA20 au choix ; Nico et RSI · Volume joués dans le Suivi ; compteur remis à zéro", async ok => {
     const { ctx, page, errors } = await open(browser, { init: `if(!sessionStorage.getItem("s")){sessionStorage.setItem("s","1");localStorage.setItem("radar-settings",JSON.stringify({alv:"12",strict:0,prof:false,nt43:1,nt44:1,nt45:1,nt46:1,profOk:true,account:1000}))}` });
     await waitScan(page);
     const h = await page.evaluate(() => ({ btn: [...document.querySelectorAll("#view-home .pseg [data-preset]")].map(b => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")),
       seen: Object.keys(JSON.parse(localStorage.getItem("radar-seen-p") || "{}")).length, o: [radarPreset.opts("radar"), radarPreset.opts("avant"), radarPreset.opts("nico")] }));
-    ok(h.btn.join() === "Radar*,Nico,Avant les mémos,RSI · Volume", "accueil : " + h.btn.join(" | "));
+    ok(h.btn.join() === "Radar*,Avant les mémos,Pullback EMA20", "accueil : " + h.btn.join(" | "));
     ok(h.o[0].big === h.o[0].prof && h.o[0].oiTag === 1 && h.o[1].prof === 1 && !h.o[1].big && !h.o[1].oiTag && h.o[2].big2 && h.o[2].dz && h.o[2].nicoPts && !h.o[2].prof, "options : Avant = profils gagnants seuls ; Nico = gros niveaux des deux côtés, zone morte, pivots, sans la règle de profil");
     const v = await page.evaluate(() => { const r = radarPreset.results().find(x => x.plan && x.h4) || radarPreset.results().find(x => x.h4), a = r.a || r.price * 0.01,
       s = { dir: 1, st: "ready", lvl: r.price * 0.99, n: 3, rsi: 28, rsiNow: 34, vol: 1.8, a4: a, plan: { entry: r.price, sl: r.price * 0.98, tp1: r.price * 1.04, tp2: r.price * 1.04, rr: 2 } },
       x = radarPreset.alt(r, s, "sr"), html = radarPreset.card(x); return { g: x.gates.length, ok: x.gates.filter(g => g.ok).length, st: x.st, card: /RSI · Volume · Niveau 4H/.test(html) && /Rejet/.test(html), sz: !!x.sz }; });
     ok(v.g === 6 && v.ok === 6 && v.card && v.sz, "setup RSI · Volume : 6 contrôles validés, carte et taille (" + v.st + ")");
     await nav(page, "l1");
-    await page.click("#view-scan .pseg [data-preset=sr]");
-    const sr = await page.evaluate(() => ({ p: radarPreset.get(), kinds: [...new Set(radarPreset.results().filter(r => r.plan).map(r => r.kind || "trend"))], n: radarPreset.results().length,
+    await page.click("#view-scan .pseg [data-preset=ema]");
+    const em = await page.evaluate(() => ({ p: radarPreset.get(), kinds: [...new Set(radarPreset.results().filter(r => r.plan).map(r => r.kind || "trend"))], n: radarPreset.results().length,
       pressed: document.querySelector("#view-scan .pseg [aria-pressed=true]").dataset.preset }));
-    ok(sr.p === "sr" && sr.pressed === "sr" && sr.n > 0 && sr.kinds.every(k => k === "sr"), "RSI · Volume choisi : seulement ses setups (" + (sr.kinds.join(",") || "aucun pour l'instant") + "), " + sr.n + " cryptos");
-    await page.click("#view-scan .pseg [data-preset=nico]");
-    const ni = await page.evaluate(() => ({ p: radarPreset.get(), kinds: [...new Set(radarPreset.results().filter(r => r.plan).map(r => r.kind || "trend"))] }));
-    ok(ni.p === "nico" && ni.kinds.every(k => k === "trend" || k === "rng"), "Nico choisi : tendance et mode range (" + ni.kinds.join(",") + ")");
+    ok(em.p === "ema" && em.pressed === "ema" && em.n > 0 && em.kinds.every(k => k === "ema"), "Pullback EMA20 choisi : seulement ses setups (" + (em.kinds.join(",") || "aucun pour l'instant") + "), " + em.n + " cryptos");
+    const old = await page.evaluate(() => { radarPreset.set("nico"); return radarPreset.get(); });
+    ok(old === "radar", "Nico n'est plus au choix : on reste sur Radar");
+    const ev = await page.evaluate(() => { const r = radarPreset.results().find(x => x.h4) , a = r.a || r.price * 0.02,
+      s = { dir: -1, st: "ready", ema: r.price * 1.01, pos: 0.25, a: a, plan: { entry: r.price, sl: r.price + 1.5 * a, tp1: r.price - 3 * a, tp2: r.price - 3 * a, rr: 2 } }, x = radarPreset.alt(r, s, "ema"), html = radarPreset.card(x);
+      return { g: x.gates.length, ok: x.gates.filter(g => g.ok).length, card: /Pullback EMA20 · 1J/.test(html) }; });
+    ok(ev.g === 6 && ev.ok === 6 && ev.card, "setup Pullback EMA20 : 6 contrôles, carte");
     await page.click("#view-scan .pseg [data-preset=radar]");
     const inv = await page.evaluate(() => { const H = 36e5, k1 = [100, 100.5, 101, 102, 101, 100.5, 100, 99.5, 99, 98.8].map((hh, i) => ({ t: (i - 10) * H, o: hh - 0.3, h: hh, l: hh - 1, c: hh - 0.5 })),
       x = { t: 0, dir: -1, e: 100, sl: 105, tp: 90, inv: 1 }, k = [{ t: 0, o: 100, h: 100.5, l: 99.5, c: 100 }, { t: 9e5, o: 100, h: 101, l: 99.8, c: 100.8 }, { t: 18e5, o: 100.8, h: 102, l: 100.5, c: 101.5 }, { t: 27e5, o: 101.5, h: 103, l: 101, c: 102.6 }];
@@ -835,7 +838,15 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     ok(inv[0].k === "inv" && Math.abs(inv[0].r - (-0.52 - 0.12 / 5)) < 0.01 && inv[1].k === "run", "Nico : un short à 100 sort quand une bougie 1H clôture au-dessus du dernier sommet 1H (102) : " + inv[0].r.toFixed(2) + " R ; sans la règle, le trade continue");
     await nav(page, "trk");
     const t = await page.evaluate(() => ({ rows: [...document.querySelectorAll("#view-trk .tcr b")].map(b => b.textContent), on: document.querySelector("#view-trk .tcr.on b").textContent }));
-    ok(t.rows.length === 4 && /^Radar/.test(t.rows[0]) && /choisi/.test(t.on), "Suivi : les quatre réglages comparés (" + t.rows.join(" | ") + ")");
+    ok(t.rows.length === 5 && /^Radar/.test(t.rows[0]) && t.rows.some(x => /^Nico/.test(x)) && t.rows.some(x => /^RSI/.test(x)) && /choisi/.test(t.on), "Suivi : les cinq réglages comparés, Nico et RSI · Volume compris (" + t.rows.join(" | ") + ")");
+    const z = await page.evaluate(() => { const T = Date.now() - 864e5, a = JSON.parse(localStorage.getItem("radar-track") || "[]"); a.push({ id: "old-z", p: "radar", sym: "OLDZ", full: "OLDZUSDT", dir: 1, t: T, e: 1, sl: 0.9, tp: 1.2, b: 10, res: { k: "sl", r: -1, at: T + 36e5 } });
+      localStorage.setItem("radar-track", JSON.stringify(a)); return 1; });
+    await page.click("#view-trk [data-trktab=radar]");
+    const z0 = await page.evaluate(() => /OLDZ/.test(document.getElementById("view-trk").textContent));
+    await page.click("#trk-zero"); const arm = await page.evaluate(() => document.getElementById("trk-zero").textContent);
+    await page.click("#trk-zero");
+    const z1 = await page.evaluate(() => ({ old: /OLDZ/.test(document.getElementById("view-trk").textContent), kept: JSON.parse(localStorage.getItem("radar-track")).some(x => x.sym === "OLDZ"), lab: /remis à zéro/.test(document.getElementById("view-trk").textContent) }));
+    ok(z0 && /confirmer/.test(arm) && !z1.old && z1.kept && z1.lab, "remise à zéro en deux touches : ancien trade plus compté ni affiché, gardé sur le téléphone");
     await page.click("#view-trk [data-trktab=nico]");
     const t2 = await page.evaluate(() => document.querySelector("#view-trk .tcr.on b").textContent);
     const keep = await page.evaluate(() => { const T = Date.now() - 36e5, l = p => ({ id: p + "Q", p, sym: "QQQ", full: "QQQUSDT", dir: 1, t: T, e: 1, sl: 0.9, tp: 1.2, b: 10, res: null });
