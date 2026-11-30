@@ -926,6 +926,17 @@ function rngSetup(h4,h1){var n4=h4.length,n1=h1.length;if(n4<130||n1<30)return n
   if(c.l<vp.val&&c.c>vp.val&&px>vp.val&&px<vp.poc){var sl=c.l-0.3*a4,R=px-sl;if(R>0&&(vp.poc-px)/R>=1.2)res={dir:1,plan:{entry:px,sl:sl,tp1:vp.poc,tp2:vp.poc,rr:(vp.poc-px)/R}}}
   else if(c.h>vp.vah&&c.c<vp.vah&&px<vp.vah&&px>vp.poc){var sl2=c.h+0.3*a4,R2=sl2-px;if(R2>0&&(px-vp.poc)/R2>=1.2)res={dir:-1,plan:{entry:px,sl:sl2,tp1:vp.poc,tp2:vp.poc,rr:(px-vp.poc)/R2}}}
   return res}
+/* ---------- Pullback EMA20 journalier (réglage du 30/11/2026, étude 4 ans « paramètre gagnant »): on the last closed daily candle,
+   EMA20 under EMA50, the high touched the EMA20 and the close stayed under it, the close not between 40 and 60 % of the 20-day range: short
+   at that close, stop 1.5 ATR 14 days, target 2 R, out after 20 days. o.emaLong: the long the other way round. Ready while the price is
+   within 0.3 ATR of that close, « À surveiller » once it has gone further ---------- */
+function emaSetup(d1,o){o=o||{};var n=d1.length;if(n<60)return null;var k=d1.slice(0,-1),m=k.length,cl=closes(k),e20=ema(cl,20),e50=ema(cl,50),c=k[m-1],a=atr(k.slice(-30),14);
+  if(!(a>0))return null;var d=e20[m-1]<e50[m-1]?-1:e20[m-1]>e50[m-1]?1:0;if(!d||(d>0&&!o.emaLong))return null;
+  var E=e20[m-1];if(d<0?!(c.h>=E&&c.c<E):!(c.l<=E&&c.c>E))return null;
+  var w=k.slice(-20),hi=Math.max.apply(null,w.map(function(x){return x.h})),lo=Math.min.apply(null,w.map(function(x){return x.l})),pos=hi>lo?(c.c-lo)/(hi-lo):0.5;
+  if(pos>=0.4&&pos<=0.6)return null;
+  var e=c.c,sl=e-d*1.5*a,tp=e+d*3*a,px=d1[n-1].c,st=Math.abs(px-e)<=0.3*a&&(px-sl)*d>0?"ready":"watch";
+  return{dir:d,st:st,ema:E,pos:pos,a:a,t:c.t,plan:{entry:e,sl:sl,tp1:tp,tp2:tp,rr:2}}}
 /* ---------- RSI · Volume · Niveaux (réglage du 26/11/2026): a rebound on a 4H support for a long, a rejection under a 4H resistance for
    a short, whatever the trend. Ready: the last closed 1H candle touched the level (0.2 ATR 4H) and closed back on the right side, the RSI
    1H reached o.srLo (30) or less for a long, 100 − o.srLo or more for a short, over the last 3 closed candles, and that candle's volume is
@@ -1132,6 +1143,12 @@ function btStep(S,n){
     if(i<BT_WARM||i<S.free)continue;
     var d1=F.get("d1",400);if(d1.length<55)continue;
     if(S.first===null)S.first=m[i].t;
+    /* o.ema (réglage Pullback EMA20 1J): only those trades, taken at the first step after the daily close, held 20 days at most */
+    if(o.ema){S.evals++;if(m[i].t%864e5!==0)continue;var ex=emaSetup(F.get("d1",400),o);
+      if(ex&&ex.st==="ready"){var ep=Object.assign({},ex.plan),eR=Math.abs(ep.entry-ep.sl),eres=btResolve(m,i,ep,ex.dir,N,cost,1920);
+        if(eres.how!=="open")S.trades.push({t:m[i].t,x:m[eres.j].t,dir:ex.dir,entry:ep.entry,sl:ep.sl,tp:ep.tp1,how:eres.how,r:eres.r,rp:+(eR/ep.entry*100).toFixed(3),cf:"ema",kind:"ema",cr:cost*ep.entry/eR,hs:[]});
+        S.free=eres.j+1}
+      continue}
     /* o.sr (réglage RSI · Volume · Niveaux): only those trades, no trend setup */
     if(o.sr){S.evals++;var sx=srSetup(F.get("h4",200),F.get("h1",200),o);
       /* o.srTrend (study of 30/11/2026): 1 = with the daily trend or a neutral one, 2 = with the daily trend only */
@@ -1185,8 +1202,8 @@ function btStep(S,n){
   return S.done}
 /* entry at the close of candle i, exit at the stop (or at the open when the candle opens beyond it) or at TP1, stop first when both are
    reached in the same candle, at the close after ten days; r in R, costs included */
-function btResolve(m,i,p,dir,N,cost){
-  var e=p.entry,R=Math.abs(e-p.sl),j,res=null,stop=Math.min(N,i+960);
+function btResolve(m,i,p,dir,N,cost,H){
+  var e=p.entry,R=Math.abs(e-p.sl),j,res=null,stop=Math.min(N,i+(H||960));
   for(j=i+1;j<=stop;j++){var c=m[j];
     if(dir>0?c.l<=p.sl:c.h>=p.sl){var fill=dir>0?Math.min(c.o,p.sl):Math.max(c.o,p.sl);res={how:"sl",r:dir*(fill-e)/R};break}
     if(dir>0?c.h>=p.tp1:c.l<=p.tp1){res={how:"tp",r:Math.abs(p.tp1-e)/R};break}}
