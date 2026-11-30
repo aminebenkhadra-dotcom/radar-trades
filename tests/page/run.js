@@ -319,15 +319,17 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
 
   await test("P8", "Sauvegarde : export puis import, sans clé API", async ok => {
     const { ctx, page, errors } = await open(browser, { init: `if(!sessionStorage.getItem("seeded")){sessionStorage.setItem("seeded","1");localStorage.setItem("radar-trades",JSON.stringify([{id:"a1",sym:"SOL",full:"SOLUSDT",dir:1,entry:150,qty:1,sl:140,tp:170,t:1}]))}` });
+    await page.evaluate(() => localStorage.setItem("radar-track", JSON.stringify([{ id: "BK1", p: "ema", sym: "BKX", full: "BKXUSDT", dir: -1, t: 1, e: 1, sl: 1.1, tp: 0.8, b: 10, res: { k: "tp", r: 1.9, at: 2 } }])));
     await page.evaluate(() => document.querySelector("#bk-out").click());
     await page.waitForFunction(() => window.__M.saved, null, { timeout: 5000 });
     const saved = await page.evaluate(() => window.__M.saved), o = JSON.parse(saved);
     ok(o.app === "radar-trades" && o.data["radar-trades"] && !/apiKey|secret/i.test(saved), "fichier exporté : journal présent, aucune clé API");
-    await page.evaluate(s => { localStorage.removeItem("radar-trades"); window.__M.restore = s; sessionStorage.setItem("__M", JSON.stringify({ restore: s })); }, saved);
+    await page.evaluate(s => { localStorage.removeItem("radar-trades"); localStorage.removeItem("radar-track"); window.__M.restore = s; sessionStorage.setItem("__M", JSON.stringify({ restore: s })); }, saved);
     await page.evaluate(() => { const b = document.querySelector("#bk-in"); b.click(); b.click(); });
     await page.waitForTimeout(1500);
     const back = await page.evaluate(() => JSON.parse(localStorage.getItem("radar-trades") || "[]"));
-    ok(back.length === 1 && back[0].sym === "SOL", "journal restauré après import");
+    const tb = await page.evaluate(() => JSON.parse(localStorage.getItem("radar-track") || "[]"));
+    ok(back.length === 1 && back[0].sym === "SOL" && o.data["radar-track"] && tb.some(x => x.sym === "BKX" && x.p === "ema"), "journal et Suivi des trades proposés dans le fichier et restaurés après import");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors[0] : ""));
     await ctx.close();
   });

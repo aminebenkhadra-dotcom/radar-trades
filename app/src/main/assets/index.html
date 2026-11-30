@@ -662,7 +662,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
     <div class="grid">
       <label class="wide">Volume 24h minimum (millions $)<input id="f-minvol" inputmode="decimal"></label>
       <label class="wide">Marchés à exclure (séparés par des virgules)<input id="f-exclude" autocapitalize="characters" spellcheck="false"></label>
-      <div class="wide"><div class="cap">Sauvegarde</div><div class="sub">Journal des trades, réglages, saisies du portefeuille et suivi sans argent dans un fichier. Les clés API n'y sont jamais : elles restent chiffrées sur ce téléphone.</div></div>
+      <div class="wide"><div class="cap">Sauvegarde</div><div class="sub">Journal des trades, réglages, Suivi des trades proposés, saisies du portefeuille et suivi sans argent dans un fichier. Les clés API n'y sont jamais : elles restent chiffrées sur ce téléphone.</div></div>
       <div class="wide acts"><button class="ghost" type="button" id="bk-out">Exporter mes données</button><button class="ghost" type="button" id="bk-in">Importer une sauvegarde</button></div>
       <div class="wide sub" id="bk-st"></div>
       <div class="wide"><div class="cap">Synchronisation téléphone et Chrome</div><div class="sub">Mêmes réglages, trades suivis, Après sortie et suivi sans argent sur tes appareils, par un dépôt GitHub privé à toi. Les clés API ne sont jamais envoyées. À activer une fois sur chaque appareil, avec le même dépôt.</div></div>
@@ -5758,7 +5758,8 @@ $("sy-off").addEventListener("click",function(){SY.cfg=null;SY.last=null;try{SY.
 syView();
 
 /* ---------- backup: the user's own data in one file; the API keys never leave the phone's encrypted store ---------- */
-var BKEYS=["radar-settings","radar-trades","radar-after","radar-live","radar-manual","radar-cost","radar-paper","radar-health","radar-coins"];
+/* 30/11/2026: the Suivi of the proposed trades (radar-track) too, for a change of phone */
+var BKEYS=["radar-settings","radar-trades","radar-after","radar-live","radar-manual","radar-cost","radar-paper","radar-health","radar-coins","radar-track"];
 function backupData(){var d={};BKEYS.forEach(function(k){try{var v=localStorage.getItem(k);if(v!==null)d[k]=v}catch(e){}});
   return JSON.stringify({app:"radar-trades",format:1,version:CORE_VERSION,at:new Date().toISOString(),data:d})}
 function restoreData(txt){

@@ -555,3 +555,4 @@ Suivi : seules les bougies 15 min ouvertes après l'entrée comptent (celle en c
 - Suivi : bouton « Remettre le compteur à zéro » (deux touches) ; les lignes d'avant restent sur le téléphone, ni comptées ni affichées.
 - 30/11 (2) : EMA (le Pullback EMA20 journalier) ajouté au sélecteur à la demande d'Amine ; remise à zéro du Suivi propre à chaque réglage
   (`S.trkFromP`, bouton dans l'onglet du réglage, deux touches).
+- 30/11 (3) : la sauvegarde (Réglages et sauvegarde › Exporter mes données) contient aussi le Suivi des trades proposés (`radar-track`), pour un changement de téléphone.
