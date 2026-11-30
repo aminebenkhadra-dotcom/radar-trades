@@ -553,3 +553,5 @@ Suivi : seules les bougies 15 min ouvertes après l'entrée comptent (celle en c
   ses longs perdent (−39,2 R en 2024-25). Dans le Suivi seulement.
 - Sélecteur : Radar et Avant les mémos. Pullback EMA20, Nico et RSI · Volume joués en arrière-plan dans le Suivi pour comparaison.
 - Suivi : bouton « Remettre le compteur à zéro » (deux touches) ; les lignes d'avant restent sur le téléphone, ni comptées ni affichées.
+- 30/11 (2) : EMA (le Pullback EMA20 journalier) ajouté au sélecteur à la demande d'Amine ; remise à zéro du Suivi propre à chaque réglage
+  (`S.trkFromP`, bouton dans l'onglet du réglage, deux touches).
