@@ -530,7 +530,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
     <button class="hm-mkt" type="button" id="hm-mkt" data-go="mkt" hidden></button>
     <div class="hm-sec"><div class="hm-h"><h2>Trades proposés</h2></div><div class="sleg hm-leg"><i class="kg"></i>Prêt<i class="ko"></i>En cours<i class="kr"></i>Pas de trade</div>
       <div class="hm-lv" id="hm-lv"></div></div>
-    <div class="hm-sec"><div class="hm-h"><h2>Réglage</h2></div><div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="ema">EMA</button></div><div class="sub pdesc"></div></div>
+    <div class="hm-sec"><div class="hm-h"><h2>Réglage</h2></div><div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="ema">EMA</button><button type="button" data-preset="sr">RSI · Volume</button></div><div class="sub pdesc"></div></div>
     <form class="hm-one" id="hm-one"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><input id="hm-sym" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Analyser une crypto, ex. SOL" aria-label="Crypto à analyser"><button class="take" type="submit">Analyser</button></form>
     <div class="hm-sec"><div class="hm-h"><h2>Mes trades</h2></div><div class="hm-grid" id="hm-g1"></div></div>
     <div class="hm-sec"><div class="hm-h"><h2>Marché</h2></div><div class="hm-grid" id="hm-g2"></div></div>
@@ -538,7 +538,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
   </section>
 
   <section class="view" id="view-scan" hidden>
-  <div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="ema">EMA</button></div><div class="sub pdesc"></div>
+  <div class="pseg" role="group" aria-label="Réglage"><button type="button" data-preset="radar">Radar</button><button type="button" data-preset="avant">Avant les mémos</button><button type="button" data-preset="ema">EMA</button><button type="button" data-preset="sr">RSI · Volume</button></div><div class="sub pdesc"></div>
   <div class="lvseg" id="lvseg" role="group" aria-label="Level"><button type="button" data-go="l12345">Global</button><button type="button" data-go="l1">Level 1</button><button type="button" data-go="l2">Level 2</button><button type="button" data-go="l3">Level 3</button><button type="button" data-go="l4">Level 4</button><button type="button" data-go="l5">Level 5</button></div>
   <div class="vseg" id="vseg" role="group" aria-label="Affichage"><button type="button" data-vue="simple">Vue simple</button><button type="button" data-vue="detail">Vue détaillée</button></div>
   <button class="mline" type="button" id="mkt-line" hidden></button>
@@ -2206,13 +2206,14 @@ function opts(p){p=p||preset();var o={strict:+S.strict,minRR:+S.minrr||1.5,slk:+
    the Suivi plays the four side by side on every scan, so their results can be compared on the same days ---------- */
 /* 30/11/2026: the selector keeps the réglages that win both years (Radar, Avant les mémos). Pullback EMA20 (four-year study of 30/11):
    replay +123.8 R (2024-25), −1.1 R (2025-26), +41.7 R (Oct.-Nov. 2026), short only (its longs lose); flat one year. In the selector as
-   « EMA » since 30/11 at Amine's request (« comme ça je peux la choisir aussi »). Nico and RSI · Volume lose
+   « EMA » since 30/11 at Amine's request (« comme ça je peux la choisir aussi »). RSI · Volume back in the selector on 30/11 too (Amine could
+   no longer find it); its two-year result is written under it. Nico and RSI · Volume lose
    on two years and only stay in the Suivi, played in the background for comparison (Amine: « garde-moi pour le suivi les options Nico ») */
 var PRESETS=[["radar","Radar","Règles actuelles de l'appli avec la pause rebond · rejeu : +67 R (2024-25), +116 R (2025-26) · conseillé",1],
   ["avant","Avant les mémos","Règles du 23/11 : « Prêt » seulement pour les profils gagnants · rejeu sur deux ans : +160 R",1],
   ["ema","EMA","Pullback EMA20 en journalier : la mèche touche l'EMA20 et la clôture reste dessous, EMA20 sous EMA50, hors du milieu du range · short, stop 1,5 ATR, TP 2 R · rejeu : +124 R (2024-25), −1 R (2025-26), +42 R (oct.-nov. 2026)",1],
   ["nico","Nico","Points des mémos Nico · rejeu sur deux ans : −329 R · dans le Suivi seulement",0],
-  ["sr","RSI · Volume","Rebond ou rejet sur un niveau 4H, RSI extrême, volume fort · rejeu sur deux ans : −391 R · dans le Suivi seulement",0]];
+  ["sr","RSI · Volume","Rebond ou rejet sur un niveau 4H, RSI extrême, volume fort, longs et shorts · rejeu : −327 R (2024-25), −64 R (2025-26), +9 R (oct.-nov. 2026)",1]];
 /* two-year replay of 26/11/2026 (presets.yml, 60 markets, fees included): radar +27.8 R (2024-25) and +137.3 R (2025-26), avant +27.7 and
    +132.6, nico −162.6 and −166.2 (its range mode alone −128.8 and −199.7), RSI · Volume −327.1 and −63.7 (thresholds 35 and volume 1.2 lost
    too); October-November 2026, Levels 1 to 3: radar +94.5, avant +94.5, nico −51.3, RSI · Volume +8.9 */
