@@ -297,6 +297,12 @@ public class WatchService extends Service {
             RadarWidget.save(getApplicationContext(), json);
         }
 
+        /** Widget of the active trades: the page's summary after each read of the positions. */
+        @JavascriptInterface
+        public void widgetTrades(String json) {
+            TradesWidget.save(getApplicationContext(), json);
+        }
+
         @JavascriptInterface
         public void done(String summary) {
             final String line = new SimpleDateFormat("HH:mm", Locale.FRANCE).format(new Date())

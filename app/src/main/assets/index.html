@@ -2519,9 +2519,31 @@ function widgetPush(list){if(!(window.Android&&typeof Android.widget==="function
   var foot="Suivi "+presetName(p)+" : "+st.n+" terminé"+(st.n>1?"s":"")+(st.n?" · "+fr(st.w/st.n*100,0)+" % gagnants · "+sgn(st.tot,1)+" R"+(st.hasU?" · "+trkMoney(st.totU,1):""):"")+(st.run?" · "+st.run+" en cours":"");
   Android.widget(JSON.stringify({head:"Radar Trades · "+presetName(p)+(rd.length?" · "+rd.length+" prêt"+(rd.length>1?"s":""):" · aucun prêt"),sub:"Contrôle "+hh+" · "+(rd.length?"touche pour ouvrir":"rien à saisir pour l'instant"),
     mkt:mkt,rows:rows,empty:"Aucun trade proche de sa zone pour l'instant",alr:alr,foot:foot}))}
-window.radarWidget={push:function(l){return widgetPush(l)},fromStores:function(){return widgetFromStores()}};
+window.radarWidget={push:function(l){return widgetPush(l)},fromStores:function(){return widgetFromStores()},trades:function(l){return tradesWidgetPush(l)}};
+/* widget of the active trades (1/12/2026): the Binance positions (or their copy on a device without keys) and the trades followed by
+   hand, each with its result, its R when the stop is known, its stop and TP, and a warning when there is no stop */
+function tradesWidgetPush(L){if(!(window.Android&&typeof Android.widgetTrades==="function"))return;
+  var rows=[],tot=0,known=0,now=new Date(),hh=("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2);
+  function line(sym,dir,lev,net,R,sl,tp,dec,warn){var o={sym:sym,dir:dir,net:net},d={dec:dec};
+    o.t=sym+" "+(dir>0?"Long":"Short")+(lev?" x"+lev:"")+" · "+(isFinite(net)?sgn(net,2)+" $":"–")+(isFinite(R)?" ("+sgn(R,2)+" R)":"")
+      +(warn?" · "+warn:(sl>0?" · SL "+pp(d,sl):"")+(tp>0?" · TP "+pp(d,tp):""));
+    o.c=warn?"warn":isFinite(net)?(net>=0?"pos":"neg"):"warn";if(isFinite(net)){tot+=net;known++}rows.push(o)}
+  (Array.isArray(L)?L:[]).forEach(function(p){var m=LVS[lkey(p)]||{},R0=m.r0>0?m.r0*p.qty:0,stopOk=p.ordOk&&p.sl>0,
+      warn=p.ordOk===false?"protection non lue":p.ordOk&&!(p.sl>0)?"⚠ sans stop":p.cover>0&&p.cover<0.999?"⚠ stop partiel":"";
+    line(p.sym,p.dir,p.lev,+p.pnl,R0?(+p.pnl)/R0:NaN,stopOk?p.sl:0,p.ordOk&&p.tp>0?p.tp:0,null,warn)});
+  if(!(Array.isArray(L)&&L.length))copyTrades().forEach(function(t){var pr=lastPx[t.full],v=isFinite(pr)?pnl(t,pr):null;
+    line(t.sym,t.dir,t.lev,v?v.net:NaN,v&&v.risk?v.net/v.risk:NaN,t.sl,t.tp,null,t.sl>0?"":"⚠ sans stop")});
+  openTrades().forEach(function(t){var pr=lastPx[t.full],v=isFinite(pr)?pnl(t,pr):null;line(t.sym,t.dir,t.lev,v?v.net:NaN,v&&v.risk?v.net/v.risk:NaN,t.sl,t.tp,null,t.sl>0?"":"⚠ sans stop")});
+  rows.sort(function(a,b){return(b.c==="warn")-(a.c==="warn")||Math.abs(b.net||0)-Math.abs(a.net||0)});
+  var n=rows.length,acc=+S.account||0;
+  Android.widgetTrades(JSON.stringify({head:"Trades actifs · "+n+(n?" · "+(known?sgn(tot,2)+" $":"–"):""),
+    sub:n?"Mis à jour "+hh+(acc&&known?" · "+sgn(tot/acc*100,2)+" % du compte":""):"Mis à jour "+hh,
+    rows:rows.slice(0,5).map(function(o){return{t:o.t,c:o.c}}),empty:"Aucun trade ouvert",
+    foot:n>5?"+ "+(n-5)+" autre"+(n-5>1?"s":"")+" : touche pour tout voir":hasBn()?"Positions lues sur Binance (lecture seule)":"Trades suivis à la main"}))}
+/* every read of the positions also redraws the widget of the active trades */
+var liveFetch0=liveFetch;liveFetch=function(f){return liveFetch0(f).then(function(L){try{tradesWidgetPush(L)}catch(e){}return L})};
 /* at start: the widget is filled from the last scan kept on the phone, without waiting for a new one */
-function widgetFromStores(){try{var best=null;SCANS.forEach(function(m){var st=stores[m];if(st&&st.results&&(!best||st.stamp>best.stamp))best=st});if(best)widgetPush(best.results)}catch(e){}}
+function widgetFromStores(){try{tradesWidgetPush(LV.list||[])}catch(e){}try{var best=null;SCANS.forEach(function(m){var st=stores[m];if(st&&st.results&&(!best||st.stamp>best.stamp))best=st});if(best)widgetPush(best.results)}catch(e){}}
 function stampSeen(list){
   var now=Date.now(),M={};try{M=JSON.parse(localStorage.getItem("radar-seen")||"{}")||{}}catch(e){}
   list.forEach(function(r){if(!r.plan)return;var k=r.sym+(r.dir>0?"L":"S"),o=M[k];

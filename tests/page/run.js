@@ -103,6 +103,7 @@ const BRIDGE = `(() => {
     nextCheck() { return M.next || 0; }, exactOk() { return M.exact !== false; }, askExact() { M.askedExact = 1; },
     done(msg) { M.done = msg; },
     widget(j) { M.widget = JSON.parse(j); M.widgetN = (M.widgetN || 0) + 1; },
+    widgetTrades(j) { M.wtr = JSON.parse(j); },
     alertMode() { return JSON.stringify({ loud: M.loud !== false, full: M.full !== false, fullOk: M.fullOk !== false }); }, setAlertMode(l, f) { M.loud = l; M.full = f; }, askFull() { M.askedFull = 1; },
     saveBytes(name, b64) { M.xlsx = { name, b64 }; setTimeout(() => window.onExport && window.onExport(true, name), 5); },
     saveFile(name, data) { M.saved = data; setTimeout(() => window.onBackup && window.onBackup(true, ""), 5); },
@@ -900,6 +901,11 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     const w2 = await page.evaluate(() => { const r = radarPreset.results().find(x => x.plan); r.st = "ready"; radarAlr.save(r, "1"); window.__M.widget = null; radarWidget.fromStores(); return window.__M.widget; });
     ok(w2 && /Dernière alerte : \w+ (Long|Short)/.test(w2.alr), "au lancement, rempli depuis le dernier scan gardé, avec la dernière alerte (« " + (w2 && w2.alr) + " »)");
     ok(w && w.rows.every((r, i, a) => !r.ready || a.slice(0, i).every(x => x.ready)), "les « Prêt » d'abord, en vert");
+    const wt = await page.evaluate(() => { radarWidget.trades([
+        { full: "SOLUSDT", sym: "SOL", dir: -1, qty: 10, entry: 150, mark: 147, pnl: 30, lev: 8, ordOk: true, sl: 153, tp: 141, cover: 1 },
+        { full: "ETHUSDT", sym: "ETH", dir: 1, qty: 0.5, entry: 2500, mark: 2480, pnl: -10, lev: 5, ordOk: true, sl: 0, tp: 0, cover: 0 }]); return window.__M.wtr; });
+    ok(wt && /^Trades actifs · 2 · \+20,00 \$/.test(wt.head) && wt.rows[0].c === "warn" && /ETH Long x5 · −10,00 \$ · ⚠ sans stop/.test(wt.rows[0].t) && /SOL Short x8 · \+30,00 \$ · SL 153 · TP 141/.test(wt.rows[1].t) && wt.rows[1].c === "pos",
+      "widget des trades actifs : « " + (wt ? wt.head + " | " + wt.rows.map(r => r.t).join(" / ") : "rien") + " »");
     await nav(page, "set");
     const a0 = await page.evaluate(() => ({ l: document.getElementById("a-loud").checked, f: document.getElementById("a-full").checked, ask: document.getElementById("a-fullask").hidden }));
     ok(a0.l && a0.f && a0.ask, "alerte forte et grand écran activés par défaut");

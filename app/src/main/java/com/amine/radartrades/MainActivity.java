@@ -241,6 +241,12 @@ public class MainActivity extends Activity {
             RadarWidget.save(getApplicationContext(), json);
         }
 
+        /** Widget of the active trades: the page's summary after each read of the positions. */
+        @JavascriptInterface
+        public void widgetTrades(String json) {
+            TradesWidget.save(getApplicationContext(), json);
+        }
+
         /** Alert settings (1/12/2026): loud sound and vibration, full screen over the locked screen. */
         @JavascriptInterface
         public void setAlertMode(boolean loud, boolean full) {
