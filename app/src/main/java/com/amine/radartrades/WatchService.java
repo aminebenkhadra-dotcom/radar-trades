@@ -10,6 +10,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -37,6 +39,9 @@ public class WatchService extends Service {
     private static final String CH_RUN = "watch";
     private static final String CH_ALERT = "setups";
     private static final String CH_PROTECT = "protect";
+    /* 1/12/2026: loud channels (alarm sound, long vibration, shown on the locked screen); a channel's sound cannot change once created */
+    private static final String CH_ALERT_LOUD = "setups_loud";
+    private static final String CH_PROTECT_LOUD = "protect_loud";
     private static final String ACTION_TICK = "com.amine.radartrades.TICK";
     private static final int RUN_ID = 1;
 
@@ -56,6 +61,39 @@ public class WatchService extends Service {
         NotificationChannel pr = new NotificationChannel(CH_PROTECT, "Protection de mes positions", NotificationManager.IMPORTANCE_HIGH);
         pr.setDescription("Stop absent ou partiel, protection illisible, liquidation proche, sortie à envisager");
         nm.createNotificationChannel(pr);
+        AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        long[] vib = {0, 700, 300, 700, 300, 700};
+        NotificationChannel la = new NotificationChannel(CH_ALERT_LOUD, "Trade prêt · alerte forte", NotificationManager.IMPORTANCE_HIGH);
+        la.setDescription("Son d'alarme, vibration et grand écran quand un trade est prêt");
+        la.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), aa);
+        la.enableVibration(true);
+        la.setVibrationPattern(vib);
+        la.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(la);
+        NotificationChannel lp = new NotificationChannel(CH_PROTECT_LOUD, "Protection de mes positions · alerte forte", NotificationManager.IMPORTANCE_HIGH);
+        lp.setDescription("Son d'alarme et grand écran : stop absent, liquidation proche, sortie à envisager");
+        lp.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), aa);
+        lp.enableVibration(true);
+        lp.setVibrationPattern(vib);
+        lp.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(lp);
+    }
+
+    /** Alert settings of the page (Réglages › Alertes): loud sound and full screen, both on by default. */
+    static boolean loud(Context ctx) {
+        return ctx.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE).getBoolean("loud", true);
+    }
+
+    static boolean full(Context ctx) {
+        return ctx.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE).getBoolean("full", true);
+    }
+
+    /** Android 14 asks the user to allow full-screen alerts; before, they are allowed by the manifest. */
+    static boolean fullOk(Context ctx) {
+        if (Build.VERSION.SDK_INT < 34) return true;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm != null && nm.canUseFullScreenIntent();
     }
 
     private static PendingIntent open(Context ctx, String tab, int code) {
@@ -73,15 +111,27 @@ public class WatchService extends Service {
         channels(ctx);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        Notification n = new Notification.Builder(ctx, channel)
+        boolean big = loud(ctx);
+        String ch = !big ? channel : CH_PROTECT.equals(channel) ? CH_PROTECT_LOUD : CH_ALERT_LOUD;
+        int code = 100 + Math.abs(tag.hashCode() % 1000);
+        Notification.Builder b = new Notification.Builder(ctx, ch)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true)
-                .setContentIntent(open(ctx, tab, 100 + Math.abs(tag.hashCode() % 1000)))
-                .build();
-        nm.notify(tag, 2, n);
+                .setColor(0xFFF2B63C)
+                .setContentIntent(open(ctx, tab, code));
+        if (big) {
+            b.setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC);
+            if (full(ctx) && fullOk(ctx)) {
+                Intent fi = new Intent(ctx, AlertActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+                        .putExtra(AlertActivity.EX_TITLE, title).putExtra(AlertActivity.EX_TEXT, text)
+                        .putExtra(AlertActivity.EX_TAG, tag).putExtra(AlertActivity.EX_TAB, tab);
+                b.setFullScreenIntent(PendingIntent.getActivity(ctx, 3000 + code, fi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE), true);
+            }
+        }
+        nm.notify(tag, 2, b.build());
     }
 
     private Notification running(String text) {
@@ -236,6 +286,12 @@ public class WatchService extends Service {
         @JavascriptInterface
         public boolean hasKeys(String exchange) {
             return exchange != null && Vault.has(getApplicationContext(), exchange);
+        }
+
+        /** Home screen widget: the page's summary after a background scan. */
+        @JavascriptInterface
+        public void widget(String json) {
+            RadarWidget.save(getApplicationContext(), json);
         }
 
         @JavascriptInterface

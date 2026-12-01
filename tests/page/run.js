@@ -102,6 +102,8 @@ const BRIDGE = `(() => {
     startWatch(a, b, m) { M.watch = { on: b, min: m }; }, stopWatch() { M.watch = null; }, canNotify() { return true; }, batteryFree() { return true; }, askBattery() {}, test() {}, lastCheck() { return ""; },
     nextCheck() { return M.next || 0; }, exactOk() { return M.exact !== false; }, askExact() { M.askedExact = 1; },
     done(msg) { M.done = msg; },
+    widget(j) { M.widget = JSON.parse(j); M.widgetN = (M.widgetN || 0) + 1; },
+    alertMode() { return JSON.stringify({ loud: M.loud !== false, full: M.full !== false, fullOk: M.fullOk !== false }); }, setAlertMode(l, f) { M.loud = l; M.full = f; }, askFull() { M.askedFull = 1; },
     saveBytes(name, b64) { M.xlsx = { name, b64 }; setTimeout(() => window.onExport && window.onExport(true, name), 5); },
     saveFile(name, data) { M.saved = data; setTimeout(() => window.onBackup && window.onBackup(true, ""), 5); },
     openFile() { setTimeout(() => window.onRestore && window.onRestore(true, M.restore || ""), 5); }
@@ -886,6 +888,28 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     ok(/Confirmé/.test(c[0]) && /En formation · clôture dans \d+ min/.test(c[1]) && /Non confirmé/.test(c[2]) && c[3] === "", "étiquettes : " + c.map(x => x.replace(/<[^>]+>/g, "") || "rien").join(" | "));
     const st = await page.evaluate(() => radarPreset.results().filter(r => r.st === "ready").map(r => r.sym + ":" + r.conf));
     ok(st.every(x => /:(ok|form)$/.test(x)), "chaque « Prêt » de la liste porte son état (" + (st.join(", ") || "aucun prêt") + ")");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("P28", "Widget de l'écran d'accueil et alertes fortes (son d'alarme, grand écran)", async ok => {
+    const { ctx, page, errors } = await open(browser);
+    await waitScan(page);
+    const w = await page.evaluate(() => window.__M.widget);
+    ok(w && /^Radar Trades · Radar/.test(w.head) && /Contrôle \d\d:\d\d/.test(w.sub) && Array.isArray(w.rows) && w.rows.length <= 4 && /^Suivi Radar/.test(w.foot), "widget envoyé après le scan : « " + (w ? w.head + " | " + w.sub + " | " + w.rows.map(r => r.t).join(" / ") + " | " + w.foot : "rien") + " »");
+    ok(w && w.rows.every((r, i, a) => !r.ready || a.slice(0, i).every(x => x.ready)), "les « Prêt » d'abord, en vert");
+    await nav(page, "set");
+    const a0 = await page.evaluate(() => ({ l: document.getElementById("a-loud").checked, f: document.getElementById("a-full").checked, ask: document.getElementById("a-fullask").hidden }));
+    ok(a0.l && a0.f && a0.ask, "alerte forte et grand écran activés par défaut");
+    await page.evaluate(() => { document.getElementById("alerts").open = true; });
+    await page.click("#a-full");
+    const a1 = await page.evaluate(() => ({ loud: window.__M.loud, full: window.__M.full }));
+    ok(a1.loud === true && a1.full === false, "grand écran coupé : transmis à Android (son fort gardé)");
+    await page.evaluate(() => { window.__M.fullOk = false; document.getElementById("a-full").click(); });
+    const a2 = await page.evaluate(() => ({ ask: document.getElementById("a-fullask").hidden, st: document.getElementById("a-fullst").textContent }));
+    ok(!a2.ask && /Notifications en plein écran/.test(a2.st), "Android 14 sans accord : bouton « Autoriser le grand écran » et explication");
+    await page.click("#a-fullask");
+    ok(await page.evaluate(() => window.__M.askedFull === 1), "le bouton ouvre le réglage d'Android");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });

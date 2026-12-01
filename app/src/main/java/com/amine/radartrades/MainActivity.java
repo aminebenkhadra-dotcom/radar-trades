@@ -225,6 +225,37 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Home screen widget: the page's summary after a scan. */
+        @JavascriptInterface
+        public void widget(String json) {
+            RadarWidget.save(getApplicationContext(), json);
+        }
+
+        /** Alert settings (1/12/2026): loud sound and vibration, full screen over the locked screen. */
+        @JavascriptInterface
+        public void setAlertMode(boolean loud, boolean full) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("loud", loud).putBoolean("full", full).apply();
+        }
+
+        @JavascriptInterface
+        public String alertMode() {
+            SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+            return "{\"loud\":" + p.getBoolean("loud", true) + ",\"full\":" + p.getBoolean("full", true)
+                    + ",\"fullOk\":" + WatchService.fullOk(getApplicationContext()) + "}";
+        }
+
+        /** Android 14 and later: the switch « Notifications en plein écran » of the app. */
+        @JavascriptInterface
+        public void askFull() {
+            if (Build.VERSION.SDK_INT < 34) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
         @JavascriptInterface
         public boolean saveKeys(String exchange, String apiKey, String secret, String pass) {
             if (exchange == null || apiKey == null || secret == null) return false;

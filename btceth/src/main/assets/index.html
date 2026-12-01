@@ -270,7 +270,7 @@ function market(d1,h4,h1){var n=h1.length,lo=Infinity,hi=-Infinity,i,p=h1[n-1].c
   /* up3 / dn3: how far Bitcoin stands from its lowest low / highest high of the last 72 hours, in % (study of 23/11/2026) */
   for(i=Math.max(0,n-72);i<n;i++){if(h1[i].l<lo)lo=h1[i].l;if(h1[i].h>hi)hi=h1[i].h}
   /* r24 / r7: Bitcoin's move over 24 hours and 7 days, in % (strength of a crypto against Bitcoin, memo of 24/11/2026) */
-  return{b4:bias(h4),bd:bias(d1.length>90?d1.slice(-90):d1),r4h:(h1[n-1].c/h1[Math.max(0,n-5)].c-1)*100,up3:(p/lo-1)*100,dn3:(p/hi-1)*100,
+  return{p:p,b4:bias(h4),bd:bias(d1.length>90?d1.slice(-90):d1),r4h:(h1[n-1].c/h1[Math.max(0,n-5)].c-1)*100,up3:(p/lo-1)*100,dn3:(p/hi-1)*100,
     r24:(p/h1[Math.max(0,n-25)].c-1)*100,r7:h4.length>43?(h4[h4.length-1].c/h4[h4.length-43].c-1)*100:null}}
 
 /* ---------- setup engine ---------- */

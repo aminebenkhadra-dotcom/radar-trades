@@ -564,3 +564,12 @@ Réglages › Profil : « Levier : Auto, adapté à chaque trade (conseillé) / 
 « Levier max ». Pour chaque trade, `sizePlan` (tools/core.js) prend le plus petit levier qui laisse la taille fixée par le risque dans la
 marge permise (marge max % et solde disponible), sans dépasser le levier max ni celui qui mettrait la liquidation avant le stop. Le risque
 du trade ne dépend pas du levier ; seule la marge engagée change. Stop serré → levier plus haut, stop large → levier bas. Test T2b.
+
+## Mise à jour du 1/12/2026 (2) : widget et alertes fortes
+
+- Widget de l'écran d'accueil (`RadarWidget`, 4×2, redimensionnable) : réglage choisi, heure du dernier contrôle, Bitcoin et sa variation
+  sur 24 h, jusqu'à 4 setups (« Prêt » en vert d'abord, puis « à surveiller » à moins de 3 % de la zone, en orange), Suivi du réglage choisi.
+  La page l'envoie après chaque scan, visible ou en arrière-plan (`Android.widget`). Un appui ouvre l'appli.
+- Réglages › Alertes : « Alerte forte » (canaux `setups_loud` et `protect_loud` : son d'alarme, longue vibration, visible écran verrouillé)
+  et « Grand écran » (`AlertActivity` en plein écran, même verrouillé, « Ouvrir le trade » / « Fermer »). Les deux sont activés par défaut.
+  Android 14 demande l'accord pour le plein écran : bouton « Autoriser le grand écran ». Test P28.
