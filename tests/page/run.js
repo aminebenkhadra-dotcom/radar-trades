@@ -363,7 +363,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     }
     ok(/\d+ %de ces setups ont atteint le TP1/.test(cf.replace(/\s+/g, "")) || /\d+ %\s*de ces setups ont atteint le TP1/.test(cf), tried[tried.length - 1] + " : " + cf.replace(/\s+/g, " ").slice(24, 170) + "…");
     if (SHOTS) { await page.$eval("#one-out .cfg", e => e.scrollIntoView()); await page.screenshot({ path: path.join(SHOTS, "p10-config.png") }); }
-    ok(tabs.length === 23, tabs.length + " pages ouvertes depuis l'accueil (Global compris), plus l'analyse d'une crypto");
+    ok(tabs.length === 24, tabs.length + " pages ouvertes depuis l'accueil (Global compris), plus l'analyse d'une crypto");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });
@@ -649,7 +649,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     const h = await page.evaluate(() => ({ title: document.getElementById("title").textContent, back: document.getElementById("back").hidden, scanHidden: document.getElementById("view-scan").hidden,
       lv: [...document.querySelectorAll("#hm-lv .hm-l")].map(b => b.dataset.go + ":" + b.querySelector("b").textContent), tiles: [...document.querySelectorAll("#view-home .hm-t")].map(b => b.dataset.go), tabsShown: !document.querySelector(".tabs").hidden }));
     ok(h.title === "Radar Trades" && h.back && h.scanHidden && !h.tabsShown, "l'appli s'ouvre sur l'accueil, sans la barre d'onglets");
-    ok(h.lv.join() === "l12345:Global,l1:Level 1,l2:Level 2,l3:Level 3,l4:Level 4,l5:Level 5" && h.tiles.length === 17, "accueil : Global, 5 Levels et " + h.tiles.length + " pages (" + h.tiles.join(", ") + ")");
+    ok(h.lv.join() === "l12345:Global,l1:Level 1,l2:Level 2,l3:Level 3,l4:Level 4,l5:Level 5" && h.tiles.length === 18, "accueil : Global, 5 Levels et " + h.tiles.length + " pages (" + h.tiles.join(", ") + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "p21-accueil.png") });
     /* a level: the cryptos in colour */
     await page.click('#hm-lv [data-go="l1"]'); await waitScan(page);
@@ -910,6 +910,25 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     ok(!a2.ask && /Notifications en plein écran/.test(a2.st), "Android 14 sans accord : bouton « Autoriser le grand écran » et explication");
     await page.click("#a-fullask");
     ok(await page.evaluate(() => window.__M.askedFull === 1), "le bouton ouvre le réglage d'Android");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("P29", "Alertes reçues : la notification ouvre la carte du trade telle qu'elle a été notifiée, sans nouveau scan", async ok => {
+    const { ctx, page, errors } = await open(browser);
+    await waitScan(page);
+    const id = await page.evaluate(() => { const r = radarPreset.results().find(x => x.plan && x.h4); r.st = "ready"; return radarAlr.save(r, "1"); });
+    ok(/^[A-Za-z0-9]{3,40}$/.test(id), "alerte enregistrée (" + id + ")");
+    await page.evaluate(i => window.openTab("alr~" + i), id);
+    await page.waitForSelector("#alr-" + id, { timeout: 8000 });
+    const v = await page.evaluate(i => { const c = document.getElementById("alr-" + i); return { vis: !document.getElementById("view-alr").hidden, txt: c.textContent, flash: c.classList.contains("flash"), title: document.getElementById("title").textContent }; }, id);
+    ok(v.vis && v.title === "Alertes reçues" && /Entrée/.test(v.txt) && /Stop/.test(v.txt) && /TP1/.test(v.txt) && /Level 1/.test(v.txt), "la notification ouvre « Alertes reçues » sur la carte : entrée, stop, TP1, Level");
+    const st = await page.evaluate(() => { const b = { e: 100, sl: 98, tp: 104, dir: 1, dec: 2 }, f = l => radarAlr.state(Object.assign({}, b, { live: l }))[0];
+      return [f({ k: "run", move: 0.1, p: 100.2 }), f({ k: "run", move: 0.9, p: 101.8 }), f({ k: "run", move: -0.6, p: 98.8 }), f({ k: "tp", r: 1.9, at: Date.now() }), f({ k: "sl", r: -1.1, at: Date.now() })]; });
+    ok(st.join() === "Entrée encore possible,Parti dans le bon sens,Prix revenu vers le stop,TP touché,Stop touché", "état depuis l'alerte : " + st.join(" | "));
+    await page.click("#back");
+    await page.waitForSelector("#view-home:not([hidden])", { timeout: 10000 });
+    ok(await page.evaluate(() => !!document.querySelector('#view-home [data-go="alr"]')), "tuile « Alertes reçues » sur l'accueil");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });

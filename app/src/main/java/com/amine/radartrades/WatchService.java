@@ -39,9 +39,10 @@ public class WatchService extends Service {
     private static final String CH_RUN = "watch";
     private static final String CH_ALERT = "setups";
     private static final String CH_PROTECT = "protect";
-    /* 1/12/2026: loud channels (alarm sound, long vibration, shown on the locked screen); a channel's sound cannot change once created */
-    private static final String CH_ALERT_LOUD = "setups_loud";
-    private static final String CH_PROTECT_LOUD = "protect_loud";
+    /* 1/12/2026: big alerts (pop-up at the top, shown on the locked screen, full screen when locked) with the usual notification sound:
+       the alarm sound of the first version was too harsh. A channel's sound cannot change once created, hence new ids */
+    private static final String CH_ALERT_LOUD = "setups_big";
+    private static final String CH_PROTECT_LOUD = "protect_big";
     private static final String ACTION_TICK = "com.amine.radartrades.TICK";
     private static final int RUN_ID = 1;
 
@@ -61,19 +62,21 @@ public class WatchService extends Service {
         NotificationChannel pr = new NotificationChannel(CH_PROTECT, "Protection de mes positions", NotificationManager.IMPORTANCE_HIGH);
         pr.setDescription("Stop absent ou partiel, protection illisible, liquidation proche, sortie à envisager");
         nm.createNotificationChannel(pr);
-        AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+        nm.deleteNotificationChannel("setups_loud");
+        nm.deleteNotificationChannel("protect_loud");
+        AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-        long[] vib = {0, 700, 300, 700, 300, 700};
-        NotificationChannel la = new NotificationChannel(CH_ALERT_LOUD, "Trade prêt · alerte forte", NotificationManager.IMPORTANCE_HIGH);
-        la.setDescription("Son d'alarme, vibration et grand écran quand un trade est prêt");
-        la.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), aa);
+        long[] vib = {0, 300, 200, 300};
+        NotificationChannel la = new NotificationChannel(CH_ALERT_LOUD, "Trade prêt · grande alerte", NotificationManager.IMPORTANCE_HIGH);
+        la.setDescription("Pop-up en haut de l'écran, plein écran si le téléphone est verrouillé, son habituel des notifications");
+        la.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), aa);
         la.enableVibration(true);
         la.setVibrationPattern(vib);
         la.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(la);
-        NotificationChannel lp = new NotificationChannel(CH_PROTECT_LOUD, "Protection de mes positions · alerte forte", NotificationManager.IMPORTANCE_HIGH);
-        lp.setDescription("Son d'alarme et grand écran : stop absent, liquidation proche, sortie à envisager");
-        lp.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), aa);
+        NotificationChannel lp = new NotificationChannel(CH_PROTECT_LOUD, "Protection de mes positions · grande alerte", NotificationManager.IMPORTANCE_HIGH);
+        lp.setDescription("Pop-up et plein écran : stop absent, liquidation proche, sortie à envisager");
+        lp.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), aa);
         lp.enableVibration(true);
         lp.setVibrationPattern(vib);
         lp.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -123,7 +126,7 @@ public class WatchService extends Service {
                 .setColor(0xFFF2B63C)
                 .setContentIntent(open(ctx, tab, code));
         if (big) {
-            b.setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC);
+            b.setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC);
             if (full(ctx) && fullOk(ctx)) {
                 Intent fi = new Intent(ctx, AlertActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)
                         .putExtra(AlertActivity.EX_TITLE, title).putExtra(AlertActivity.EX_TEXT, text)

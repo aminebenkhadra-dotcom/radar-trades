@@ -573,3 +573,9 @@ du trade ne dépend pas du levier ; seule la marge engagée change. Stop serré 
 - Réglages › Alertes : « Alerte forte » (canaux `setups_loud` et `protect_loud` : son d'alarme, longue vibration, visible écran verrouillé)
   et « Grand écran » (`AlertActivity` en plein écran, même verrouillé, « Ouvrir le trade » / « Fermer »). Les deux sont activés par défaut.
   Android 14 demande l'accord pour le plein écran : bouton « Autoriser le grand écran ». Test P28.
+- 1/12 (3) : widget corrigé (un widget refuse une `View` simple : remplacée par un `FrameLayout`, d'où « Impossible d'ajouter le widget »).
+  Son d'alarme trop agressif : canaux `setups_big` / `protect_big` avec le son habituel des notifications, pop-up en haut de l'écran et
+  plein écran quand le téléphone est verrouillé ; les anciens canaux `*_loud` sont supprimés.
+  Page « Alertes reçues » (`alr`, tuile d'accueil) : chaque trade notifié est enregistré tel qu'il était (plan, taille, levier, contrôles) ;
+  la notification ouvre sa carte sans rescanner. La carte dit, d'après les bougies 15 min depuis l'alerte : « Entrée encore possible » (prix
+  à moins de 0,3 R de l'entrée), « Parti dans le bon sens », « Prix revenu vers le stop », « TP touché » ou « Stop touché ». Test P29.

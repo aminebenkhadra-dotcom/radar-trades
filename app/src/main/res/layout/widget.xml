@@ -14,7 +14,8 @@
     <TextView android:id="@+id/w_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
     <TextView android:id="@+id/w_r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
     <TextView android:id="@+id/w_r4" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
-    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <!-- a widget accepts only some views: a FrameLayout as spacer, never a plain View (1/12/2026: « Impossible d'ajouter le widget ») -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
     <TextView android:id="@+id/w_foot" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#C9D1D4" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
 </LinearLayout>
