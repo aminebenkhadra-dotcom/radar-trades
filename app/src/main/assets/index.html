@@ -645,7 +645,8 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
       <label class="wide">Budget par trade<select id="f-bmode"><option value="pct">En % du compte</option><option value="usdt">Montant fixe en USDT</option></select></label>
       <label id="l-risk">Risque / trade %<input id="f-risk" inputmode="decimal"></label>
       <label id="l-budget">Budget / trade (USDT)<input id="f-budget" inputmode="decimal"></label>
-      <label>Levier x<input id="f-lev" inputmode="decimal"></label>
+      <label>Levier<select id="f-levauto"><option value="1">Auto, adapté à chaque trade (conseillé)</option><option value="0">Fixe</option></select></label>
+      <label id="l-lev">Levier max x<input id="f-lev" inputmode="decimal"></label>
       <label>Marge<select id="f-mtype"><option value="isolated">Isolée</option><option value="cross">Croisée</option></select></label>
       <label>Marge max engagée %<input id="f-margin" inputmode="decimal"></label>
       <label>Risque total max %<input id="f-totrisk" inputmode="decimal"></label>
@@ -686,7 +687,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
 (function(){
 "use strict";
 var NONCRYPTO="USDC,BTCDOM,PAXG,XAUT,XAU,XAG,XPT,XPD,CL,BZ,NATGAS,COPPER,USDBRL,AAPL,MSFT,NVDA,TSLA,AMZN,GOOGL,META,AMD,INTC,NFLX,COIN,MSTR,PLTR,HOOD,AVGO,TSM,ASML,ORCL,CRM,ADBE,IBM,CSCO,QCOM,MU,UBER,BABA,PDD,JPM,GS,WMT,COST,MCD,KO,NKE,DIS,XOM,LLY,MRK,UNH,MRNA,NVO,GME,AMC,RIVN,SOFI,PYPL,SHOP,SNOW,CRWD,PANW,NET,DDOG,MDB,ZS,ARM,SMCI,DELL,HPE,WDC,SNDK,MRVL,LRCX,AMAT,KLAC,TXN,RDDT,RKLB,IONQ,MARA,CRCL,CRWV,SPY,QQQ,IWM,SMH,SOXL,SOXS,TQQQ,SQQQ,TSLL,NVDL,UVXY,TMF,TBT,GDX,XLE,XBI,EWY,EWJ,EWT,EWZ,BRKB,OPENAI,ANTHROPIC,SPCX,SAMSUNG,SKHYNIX,TENCENT,MEITUAN,HYUNDAI,SONY,NAVER";
-var DEF={preset:"radar",trkTab:"",trkFrom:0,trkFromP:{},nt43:0,nt44:0,nt45:0,nt46:0,abrut:true,alv:"12",exlv:2,side:"both",acsync:true,account:1000,bmode:"pct",risk:2,budget:20,lev:5,mtype:"isolated",margin:25,totrisk:6,dayloss:6,minvol:20,fee:0.05,slip:0.02,mmr:1,exclude:"",a10:false,a50:false,amin:15,atr:false,strict:2,minrr:1.5,slk:0.5,feecap:8,tmode:"signal",profOk:false,profAt:0};
+var DEF={preset:"radar",levAuto:true,trkTab:"",trkFrom:0,trkFromP:{},nt43:0,nt44:0,nt45:0,nt46:0,abrut:true,alv:"12",exlv:2,side:"both",acsync:true,account:1000,bmode:"pct",risk:2,budget:20,lev:5,mtype:"isolated",margin:25,totrisk:6,dayloss:6,minvol:20,fee:0.05,slip:0.02,mmr:1,exclude:"",a10:false,a50:false,amin:15,atr:false,strict:2,minrr:1.5,slk:0.5,feecap:8,tmode:"signal",profOk:false,profAt:0};
 var MAXDEEP=60;
 /* scanner levels, by market capitalisation rank (CoinGecko). A background run may watch several: "l12" is levels 1 and 2 */
 var LEVELS={1:[1,30],2:[31,60],3:[61,200],4:[201,400],5:[401,1000]};
@@ -1847,8 +1848,15 @@ function sizePlan(p,dir,A,X,market){
   if(A.mtype!=="cross"){o.levMax=Math.max(1,Math.floor(1/(1.25*s+mmr)));
     if(o.levMax<lev){o.warn.push("à x"+lev+" la liquidation arriverait avant le stop : prends x"+o.levMax+" au plus");lev=o.levMax}}
   else o.info.push("marge croisée : la liquidation dépend de tout le solde Futures");
-  o.lev=lev;
   var costU=(2*(+A.fee||0)+(+A.slip||0))/100*Math.max(e,sl),per=d+costU;
+  /* automatic leverage (1/12/2026): the lowest leverage that lets the planned size (set by the risk) fit in the margin allowed, never above
+     the leverage max of the settings nor the one that would put the liquidation before the stop. The risk of the trade does not change
+     with the leverage: only the margin it ties up */
+  if(A.levAuto){var room0=A.marginPct>0?Math.max(0,cap*A.marginPct/100-(+A.usedMargin||0)):Infinity,av0=A.avail!==null&&A.avail!==undefined&&isFinite(A.avail)?Math.max(0,A.avail)*0.98:Infinity,
+      mb=Math.min(room0,av0),capL=Math.max(1,Math.floor(+A.lev||1));if(o.levMax!==null)capL=Math.min(capL,o.levMax);
+    var need=mb>0&&isFinite(mb)?Math.ceil(b/per*e/mb):1;lev=Math.max(1,Math.min(capL,need));o.levAuto=true;o.levNeed=need;
+    o.info.push("levier x"+lev+" choisi pour ce trade : "+(need<=capL?"le plus bas qui laisse la taille prévue dans ta marge":"ton maximum, la taille est réduite par la marge")+(o.levMax!==null?" (liquidation au-delà du stop jusqu'à x"+o.levMax+")":""))}
+  o.lev=lev;
   o.costPct=costU/d*100;
   var qR=b/per,
     qM=A.marginPct>0?Math.max(0,cap*A.marginPct/100-(+A.usedMargin||0))*lev/e:Infinity,
@@ -2196,7 +2204,7 @@ window.radarAnn={soon:annSoon,box:annBox,list:ANN};
 /* S.prof (23/11/2026, on by default): « Prêt » and alerts only for the two profiles that won on both years of replay, both sides analysed.
    60 markets, fees included (feat.yml, prof42.js): longs in an agitated market +0.14 and +0.12 R a trade (all longs −0.11 and −0.07),
    shorts while Bitcoin moved 0 to 1 % their way over 4 hours +0.16 and +0.27 R (all shorts −0.02 and +0.12) */
-function opts(p){p=p||preset();var o={strict:+S.strict,minRR:+S.minrr||1.5,slk:+S.slk||0.5,feeCap:+S.feecap||8,fee:+S.fee||0,lev:+S.lev||1,slsw:SLSW_H,slmode:"flag",reb:REB,midTag:1};
+function opts(p){p=p||preset();var o={strict:+S.strict,minRR:+S.minrr||1.5,slk:+S.slk||0.5,feeCap:+S.feecap||8,fee:+S.fee||0,lev:S.levAuto!==false?125:+S.lev||1,slsw:SLSW_H,slmode:"flag",reb:REB,midTag:1};
   /* réglages of 26/11/2026: avant = rules of 23/11 (winning profiles only); nico = the memo points (big levels both sides, dead zone,
      pivots and strength as score, labels), without the profile rule; radar (and the trend reading behind RSI · Volume) = rules of now */
   if(p==="avant")o.prof=1;else if(p==="nico"){o.big2=1;o.dz=1;o.nicoPts=1;o.oiTag=1;o.volTag=1}
@@ -2328,7 +2336,7 @@ function acctState(){
     if(liveOk&&LV.list.some(function(p){return p.full===t.full&&p.dir===t.dir}))return;
     pos.push({name:t.sym+" "+(t.dir>0?"long":"short")+" (journal)",cover:t.sl>0?1:0,risk:t.sl>0?(t.sl-t.entry)*t.dir*t.qty:0,margin:t.entry*t.qty/Math.max(1,+S.lev||1)})});
   var o=openRiskOf(pos);
-  return{capital:+S.account||0,bmode:S.bmode,risk:+S.risk,budget:+S.budget,lev:+S.lev,mtype:S.mtype,marginPct:+S.margin,fee:+S.fee,slip:+S.slip,mmr:+S.mmr,
+  return{capital:+S.account||0,bmode:S.bmode,risk:+S.risk,budget:+S.budget,lev:+S.lev,levAuto:S.levAuto!==false,mtype:S.mtype,marginPct:+S.margin,fee:+S.fee,slip:+S.slip,mmr:+S.mmr,
     avail:bn&&LV.avail!==null&&LV.avail!==undefined&&now-LV.acctAt<10*60e3?LV.avail:null,usedMargin:o.margin,openRisk:o.risk,unbounded:o.unbounded,unknown:o.unknown,
     totPct:+S.totrisk,dayPnl:dayPnl(),dayPct:+S.dayloss}}
 /* result realised today (local day): read on Binance when connected (fees and funding included), otherwise the trades closed in the journal */
@@ -2482,7 +2490,7 @@ function sizing(r){finalize(r);return r.sz}
 function sizeView(r){
   var z=r.sz,p=r.plan;if(!z)return'<div class="warn">Taille non calculée : règles du contrat non lues.</div>';
   var fee=(2*(+S.fee||0))/100,g1=z.qty*Math.abs(p.tp1-p.entry)-z.qty*fee*Math.max(p.entry,p.tp1),g2=p.tp2>0?z.qty*Math.abs(p.tp2-p.entry)-z.qty*fee*Math.max(p.entry,p.tp2):null,acc=+S.account||0;
-  return'<div><div class="cap">À saisir sur Binance · budget de risque '+fr(z.budget,2)+" $ · marge "+(S.mtype==="cross"?"croisée":"isolée")+" x"+z.lev+"</div>"
+  return'<div><div class="cap">À saisir sur Binance · budget de risque '+fr(z.budget,2)+" $ · marge "+(S.mtype==="cross"?"croisée":"isolée")+" x"+z.lev+(z.levAuto?" (levier auto)":"")+"</div>"
     +'<div class="size"><span>Quantité <b>'+fr(z.qty,z.qd)+" "+esc(r.sym)+"</b></span><span>Position <b>"+fr(z.notional,0)+" $</b></span><span>Marge <b>"+fr(z.margin,2)+" USDT</b>"+(acc?" ("+fr(z.margin/acc*100,1)+" %)":"")+"</span><span>Perte max au stop <b>"+fr(z.loss,2)+" $</b></span></div>"
     +'<div class="sub">Perte max = '+fr(z.lossPx,2)+" $ de prix + "+fr(z.lossCost,2)+" $ de frais et glissement prévus. En marché extrême (gap, carnet vide), un stop peut être exécuté plus loin.</div>"
     +z.warn.map(function(w){return'<div class="warn">'+esc(w.charAt(0).toUpperCase()+w.slice(1))+"</div>"}).join("")
@@ -3546,6 +3554,9 @@ $("scan").addEventListener("click",function(){if(view==="heat")loadHeat(true);el
     saveSettings();profView();if(f[0]==="fee"||f[0]==="lev")rejudge();if(view==="trades"){openTrades().forEach(paint);totals()}else if(view==="one")renderOne();else render()})});
 [["bmode","f-bmode"],["mtype","f-mtype"]].forEach(function(f){var el=$(f[1]);el.value=S[f[0]];
   el.addEventListener("change",function(){S[f[0]]=el.value;saveSettings();profView();if(view==="one")renderOne();else render()})});
+(function(){var el=$("f-levauto");if(!el)return;function lab(){var l=$("l-lev");if(l&&l.firstChild)l.firstChild.textContent=S.levAuto!==false?"Levier max x":"Levier x"}
+  el.value=S.levAuto!==false?"1":"0";lab();
+  el.addEventListener("change",function(){S.levAuto=el.value==="1";saveSettings();lab();profView();rejudge();if(view==="one")renderOne();else render()})})();
 /* drawdown over 100 trades by risk per trade, with the results measured on version 41 (34 % winners, +1.94 R / −1.06 R):
    tools/backtest/drawdown.js, 200 000 series each */
 var DDSIM=[[0.5,8.2,13.7,63],[1,15.9,25.8,63],[2,30.1,45.5,70]];

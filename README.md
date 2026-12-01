@@ -557,3 +557,10 @@ Suivi : seules les bougies 15 min ouvertes après l'entrée comptent (celle en c
   (`S.trkFromP`, bouton dans l'onglet du réglage, deux touches).
 - 30/11 (3) : la sauvegarde (Réglages et sauvegarde › Exporter mes données) contient aussi le Suivi des trades proposés (`radar-track`), pour un changement de téléphone.
 - 30/11 (4) : RSI · Volume remis dans le sélecteur (Amine ne le trouvait plus), son résultat sur deux ans écrit dessous.
+
+## Mise à jour du 1/12/2026 : levier automatique par trade
+
+Réglages › Profil : « Levier : Auto, adapté à chaque trade (conseillé) / Fixe » (`S.levAuto`, auto par défaut). En auto, le champ devient
+« Levier max ». Pour chaque trade, `sizePlan` (tools/core.js) prend le plus petit levier qui laisse la taille fixée par le risque dans la
+marge permise (marge max % et solde disponible), sans dépasser le levier max ni celui qui mettrait la liquidation avant le stop. Le risque
+du trade ne dépend pas du levier ; seule la marge engagée change. Stop serré → levier plus haut, stop large → levier bas. Test T2b.

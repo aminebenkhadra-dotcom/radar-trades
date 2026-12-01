@@ -82,8 +82,15 @@ function sizePlan(p,dir,A,X,market){
   if(A.mtype!=="cross"){o.levMax=Math.max(1,Math.floor(1/(1.25*s+mmr)));
     if(o.levMax<lev){o.warn.push("à x"+lev+" la liquidation arriverait avant le stop : prends x"+o.levMax+" au plus");lev=o.levMax}}
   else o.info.push("marge croisée : la liquidation dépend de tout le solde Futures");
-  o.lev=lev;
   var costU=(2*(+A.fee||0)+(+A.slip||0))/100*Math.max(e,sl),per=d+costU;
+  /* automatic leverage (1/12/2026): the lowest leverage that lets the planned size (set by the risk) fit in the margin allowed, never above
+     the leverage max of the settings nor the one that would put the liquidation before the stop. The risk of the trade does not change
+     with the leverage: only the margin it ties up */
+  if(A.levAuto){var room0=A.marginPct>0?Math.max(0,cap*A.marginPct/100-(+A.usedMargin||0)):Infinity,av0=A.avail!==null&&A.avail!==undefined&&isFinite(A.avail)?Math.max(0,A.avail)*0.98:Infinity,
+      mb=Math.min(room0,av0),capL=Math.max(1,Math.floor(+A.lev||1));if(o.levMax!==null)capL=Math.min(capL,o.levMax);
+    var need=mb>0&&isFinite(mb)?Math.ceil(b/per*e/mb):1;lev=Math.max(1,Math.min(capL,need));o.levAuto=true;o.levNeed=need;
+    o.info.push("levier x"+lev+" choisi pour ce trade : "+(need<=capL?"le plus bas qui laisse la taille prévue dans ta marge":"ton maximum, la taille est réduite par la marge")+(o.levMax!==null?" (liquidation au-delà du stop jusqu'à x"+o.levMax+")":""))}
+  o.lev=lev;
   o.costPct=costU/d*100;
   var qR=b/per,
     qM=A.marginPct>0?Math.max(0,cap*A.marginPct/100-(+A.usedMargin||0))*lev/e:Infinity,

@@ -50,6 +50,19 @@ test("T2", "Plafond de marge 25 % : la quantité est réduite", () => {
   const u = E.sizePlan({ entry: 100, sl: 99.5 }, 1, ACC({ lev: 10, marginPct: 25, usedMargin: 250 }), X(0.01, 0.01), true);
   ok(!u.ok && u.limit, "marge déjà toute engagée : entrée bloquée (" + u.why.join("; ") + ")");
 });
+test("T2b", "Levier auto : le plus bas qui laisse la taille prévue dans la marge, sans dépasser le max ni la liquidation", () => {
+  /* risk 20 $, stop 0.5 % + 0.12 % costs: 32.25 units = 3 225 $ of position; margin max 250 $ → x13 needed */
+  const a = E.sizePlan({ entry: 100, sl: 99.5 }, 1, ACC({ lev: 20, levAuto: true }), X(0.01, 0.01), true);
+  ok(a.levAuto && a.lev === 13 && a.by === "risque" && a.loss <= 20 + 1e-9, "stop serré : x" + a.lev + ", taille fixée par le risque (" + a.qty + "), perte " + a.loss.toFixed(2) + " $");
+  const b = E.sizePlan({ entry: 100, sl: 95 }, 1, ACC({ lev: 20, levAuto: true }), X(0.01, 0.01), true);
+  ok(b.lev === 2 && b.by === "risque", "stop large (5 %) : x" + b.lev + " suffit");
+  const c = E.sizePlan({ entry: 100, sl: 99.5 }, 1, ACC({ lev: 5, levAuto: true }), X(0.01, 0.01), true);
+  ok(c.lev === 5 && c.by === "marge max", "levier max x5 : x" + c.lev + ", taille réduite par la marge");
+  const d = E.sizePlan({ entry: 100, sl: 92 }, 1, ACC({ lev: 20, levAuto: true }), X(0.01, 0.01), true);
+  ok(d.lev <= d.levMax && d.loss <= 20 + 1e-9, "stop à 8 % : x" + d.lev + ", jamais au-delà de x" + d.levMax + " (liquidation)");
+  const f = E.sizePlan({ entry: 100, sl: 99.5 }, 1, ACC({ lev: 10 }), X(0.01, 0.01), true);
+  ok(f.lev === 10 && !f.levAuto, "levier fixe : inchangé (x" + f.lev + ")");
+});
 test("T3", "Levier : la liquidation reste au-delà du stop", () => {
   const z = E.sizePlan({ entry: 100, sl: 92 }, 1, ACC({ lev: 10 }), X(0.01, 0.01), true);
   ok(z.levMax === 9 && z.lev === 9, "stop à 8 % : levier ramené de x10 à x" + z.lev);
