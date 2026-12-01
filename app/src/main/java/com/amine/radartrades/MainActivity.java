@@ -89,6 +89,16 @@ public class MainActivity extends Activity {
         if (p.getBoolean("on", false)) startWatchService();
     }
 
+    /** The widget is redrawn each time the app comes to the front, from the last summary the page sent. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        try {
+            RadarWidget.refresh(getApplicationContext());
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);

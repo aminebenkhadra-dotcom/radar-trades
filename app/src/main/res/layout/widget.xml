@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 1/12/2026 (2): default texts so the widget is never blank before the first scan; a market line and the last alert -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
@@ -7,15 +8,19 @@
     android:padding="14dp"
     android:background="@drawable/widget_bg">
     <TextView android:id="@+id/w_head" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        android:text="Radar Trades" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
     <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#8A9499" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:layout_marginBottom="6dp" />
-    <TextView android:id="@+id/w_r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
-    <TextView android:id="@+id/w_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
-    <TextView android:id="@+id/w_r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
-    <TextView android:id="@+id/w_r4" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
-    <!-- a widget accepts only some views: a FrameLayout as spacer, never a plain View (1/12/2026: « Impossible d'ajouter le widget ») -->
+        android:text="Touche pour ouvrir : le widget se remplit au prochain scan" android:textColor="#8A9499" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/w_mkt" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#C9D1D4" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:layout_marginBottom="6dp" />
+    <TextView android:id="@+id/w_r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F2B63C" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
+    <TextView android:id="@+id/w_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F2B63C" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
+    <TextView android:id="@+id/w_r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F2B63C" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
+    <TextView android:id="@+id/w_r4" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F2B63C" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:paddingTop="2dp" android:visibility="gone" />
+    <!-- a widget accepts only some views: a FrameLayout as spacer, never a plain View -->
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-    <TextView android:id="@+id/w_foot" android:layout_width="match_parent" android:layout_height="wrap_content"
+    <TextView android:id="@+id/w_alr" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#C9D1D4" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/w_foot" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#8A9499" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
 </LinearLayout>

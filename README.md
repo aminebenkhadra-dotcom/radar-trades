@@ -579,3 +579,4 @@ du trade ne dépend pas du levier ; seule la marge engagée change. Stop serré 
   Page « Alertes reçues » (`alr`, tuile d'accueil) : chaque trade notifié est enregistré tel qu'il était (plan, taille, levier, contrôles) ;
   la notification ouvre sa carte sans rescanner. La carte dit, d'après les bougies 15 min depuis l'alerte : « Entrée encore possible » (prix
   à moins de 0,3 R de l'entrée), « Parti dans le bon sens », « Prix revenu vers le stop », « TP touché » ou « Stop touché ». Test P29.
+- 1/12 (4) : widget jamais vide (textes par défaut, redessiné à chaque ouverture de l'appli et rempli depuis le dernier scan gardé) ; il montre les trades « Prêt » avec entrée, stop, TP1 et levier, les « à surveiller » proches, Bitcoin avec sa tendance 1J et la pause rebond, la dernière alerte reçue et ce qu'elle est devenue, et le Suivi du réglage.

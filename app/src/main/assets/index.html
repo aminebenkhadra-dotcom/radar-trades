@@ -2504,16 +2504,24 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 window.radarAlr={save:alrSave,load:alrLoad,state:alrState,live:alrLive};
 /* home screen widget (1/12/2026): the réglage, the time, Bitcoin, the « Prêt » first then the closest « À surveiller », the Suivi of the
    réglage chosen. Sent to Android after every scan, visible or in the background */
-function widgetPush(list){if(!(window.Android&&typeof Android.widget==="function"))return;var p=preset(),b=btcC&&btcC.m,now=new Date();
+function widgetPush(list){if(!(window.Android&&typeof Android.widget==="function"))return;var p=preset(),b=btcC&&btcC.m,now=new Date(),R=REB||0;
   var hh=("0"+now.getHours()).slice(-2)+":"+("0"+now.getMinutes()).slice(-2);
-  var sub="Contrôle "+hh+(b&&b.p?" · Bitcoin "+fr(b.p,0)+(isFinite(b.r24)?" ("+sgn(b.r24,1)+" % 24 h)":""):"");
   var rd=list.filter(function(r){return r.plan&&r.st==="ready"}),wt=list.filter(function(r){return r.plan&&r.st==="watch"&&!(r.distPct>3)}).sort(function(a,c){return(a.dist||9)-(c.dist||9)});
-  var rows=rd.slice(0,4).map(function(r){return{ready:true,t:"● "+r.sym+" "+(r.dir>0?"Long":"Short")+" · Prêt"+(r.plan.rr?" · R:R "+fr(r.plan.rr,1):"")+(r.sz&&r.sz.lev?" · x"+r.sz.lev:"")}})
-    .concat(wt.slice(0,Math.max(0,4-rd.length)).map(function(r){return{ready:false,t:r.sym+" "+(r.dir>0?"Long":"Short")+" · à surveiller"+(isFinite(r.distPct)?" · zone à "+fr(r.distPct,1)+" %":"")}}));
+  /* the trades proposed: the « Prêt » with their entry, stop and TP1, then the closest « À surveiller » */
+  var rows=rd.slice(0,4).map(function(r){return{ready:true,t:"● "+r.sym+" "+(r.dir>0?"Long":"Short")+" · E "+pp(r,r.plan.entry)+" · SL "+pp(r,r.plan.sl)+" · TP "+pp(r,r.plan.tp1)+(r.sz&&r.sz.lev?" · x"+r.sz.lev:"")}})
+    .concat(wt.slice(0,Math.max(0,4-rd.length)).map(function(r){return{ready:false,t:r.sym+" "+(r.dir>0?"Long":"Short")+" · à surveiller · zone à "+fr(r.distPct,1)+" %"}}));
+  /* the market: Bitcoin, its trend, and the rebound pause when it holds */
+  var mkt="";if(b&&b.p){mkt="Bitcoin "+fr(b.p,0)+(isFinite(b.r24)?" ("+sgn(b.r24,1)+" % 24 h)":"")+" · tendance 1J "+(b.bd>0?"haussière":b.bd<0?"baissière":"neutre");
+    if(R&&b.up3>=R)mkt+=" · shorts en pause (rebond "+sgn(b.up3,1)+" %)";else if(R&&b.dn3<=-R)mkt+=" · longs en pause (chute "+sgn(b.dn3,1)+" %)"}
+  /* the last alert received, and what it has become */
+  var al=alrLoad().filter(function(x){return Date.now()-x.t<864e5}).pop(),alr=al?"Dernière alerte : "+al.sym+" "+(al.dir>0?"Long":"Short")+" à "+hmd(al.t).slice(-5)+" · "+alrState(al)[0]:"";
   var a=trkLoad().filter(function(x){return(x.p||"radar")===p&&x.t>=trkFrom(p)}),st=trkStat(a);
-  var foot="Suivi "+presetName(p)+" : "+st.n+" terminé"+(st.n>1?"s":"")+(st.n?" · "+sgn(st.tot,1)+" R"+(st.hasU?" · "+trkMoney(st.totU,1):""):"")+(st.run?" · "+st.run+" en cours":"");
-  Android.widget(JSON.stringify({head:"Radar Trades · "+presetName(p)+(rd.length?" · "+rd.length+" prêt"+(rd.length>1?"s":""):""),sub:sub,rows:rows,
-    empty:"Aucun setup proche pour l'instant",foot:foot}))}
+  var foot="Suivi "+presetName(p)+" : "+st.n+" terminé"+(st.n>1?"s":"")+(st.n?" · "+fr(st.w/st.n*100,0)+" % gagnants · "+sgn(st.tot,1)+" R"+(st.hasU?" · "+trkMoney(st.totU,1):""):"")+(st.run?" · "+st.run+" en cours":"");
+  Android.widget(JSON.stringify({head:"Radar Trades · "+presetName(p)+(rd.length?" · "+rd.length+" prêt"+(rd.length>1?"s":""):" · aucun prêt"),sub:"Contrôle "+hh+" · "+(rd.length?"touche pour ouvrir":"rien à saisir pour l'instant"),
+    mkt:mkt,rows:rows,empty:"Aucun trade proche de sa zone pour l'instant",alr:alr,foot:foot}))}
+window.radarWidget={push:function(l){return widgetPush(l)},fromStores:function(){return widgetFromStores()}};
+/* at start: the widget is filled from the last scan kept on the phone, without waiting for a new one */
+function widgetFromStores(){try{var best=null;SCANS.forEach(function(m){var st=stores[m];if(st&&st.results&&(!best||st.stamp>best.stamp))best=st});if(best)widgetPush(best.results)}catch(e){}}
 function stampSeen(list){
   var now=Date.now(),M={};try{M=JSON.parse(localStorage.getItem("radar-seen")||"{}")||{}}catch(e){}
   list.forEach(function(r){if(!r.plan)return;var k=r.sym+(r.dir>0?"L":"S"),o=M[k];
@@ -5901,8 +5909,8 @@ function focusNow(){
 document.addEventListener("visibilitychange",function(){
   if(document.hidden||BG)return;loadStores();alertStatus();
   if(view==="scan"&&!busy){useStore(mode);statusLine();render()}
-  if(view==="home")renderHome()});
-loadStores();
+  if(view==="home")renderHome();widgetFromStores()});
+loadStores();if(!BG)setTimeout(function(){btcContext().then(widgetFromStores,widgetFromStores)},1500);
 banner("");tcount();alertStatus();profView();
 if(!BG){exInfo().then(function(){if(view==="scan")render()},function(){});
   if(hasBn()){acctSync();Promise.all([liveFetch(true).then(function(L){LV.list=L;LV.at=Date.now();LV.stale=false},function(){LV.stale=true}),daySync()]).then(function(){profView();if(view==="scan")render()})}}

@@ -22,7 +22,12 @@ public class RadarWidget extends AppWidgetProvider {
     /** Called by the page after a scan; stores the summary and redraws every widget. */
     static void save(Context ctx, String json) {
         if (json == null || json.length() > 20000) return;
-        ctx.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply();
+        ctx.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).commit();
+        refresh(ctx);
+    }
+
+    /** Redraws every widget from the last summary (also when the app is opened). */
+    static void refresh(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
         int[] ids = m.getAppWidgetIds(new ComponentName(ctx, RadarWidget.class));
         if (ids != null && ids.length > 0) for (int id : ids) m.updateAppWidget(id, views(ctx));
@@ -41,14 +46,15 @@ public class RadarWidget extends AppWidgetProvider {
         for (int id : ROWS) v.setViewVisibility(id, android.view.View.GONE);
         if (raw == null) {
             v.setTextViewText(R.id.w_head, "Radar Trades");
-            v.setTextViewText(R.id.w_sub, "Ouvre l'appli une fois : le widget se remplit après le premier scan");
-            v.setTextViewText(R.id.w_foot, "");
+            v.setTextViewText(R.id.w_sub, "Touche pour ouvrir : le widget se remplit au prochain scan");
             return v;
         }
         try {
             JSONObject o = new JSONObject(raw);
             v.setTextViewText(R.id.w_head, o.optString("head", "Radar Trades"));
             v.setTextViewText(R.id.w_sub, o.optString("sub", ""));
+            v.setTextViewText(R.id.w_mkt, o.optString("mkt", ""));
+            v.setTextViewText(R.id.w_alr, o.optString("alr", ""));
             JSONArray rows = o.optJSONArray("rows");
             int n = rows == null ? 0 : Math.min(ROWS.length, rows.length());
             for (int k = 0; k < n; k++) {

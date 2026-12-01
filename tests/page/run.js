@@ -896,7 +896,9 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     const { ctx, page, errors } = await open(browser);
     await waitScan(page);
     const w = await page.evaluate(() => window.__M.widget);
-    ok(w && /^Radar Trades · Radar/.test(w.head) && /Contrôle \d\d:\d\d/.test(w.sub) && Array.isArray(w.rows) && w.rows.length <= 4 && /^Suivi Radar/.test(w.foot), "widget envoyé après le scan : « " + (w ? w.head + " | " + w.sub + " | " + w.rows.map(r => r.t).join(" / ") + " | " + w.foot : "rien") + " »");
+    ok(w && /^Radar Trades · Radar/.test(w.head) && /Contrôle \d\d:\d\d/.test(w.sub) && /^Bitcoin [\d\s ]+ \(.+ % 24 h\) · tendance 1J/.test(w.mkt) && Array.isArray(w.rows) && w.rows.length <= 4 && /^Suivi Radar/.test(w.foot), "widget envoyé après le scan : « " + (w ? [w.head, w.sub, w.mkt, w.rows.map(r => r.t).join(" / "), w.alr, w.foot].join(" | ") : "rien") + " »");
+    const w2 = await page.evaluate(() => { const r = radarPreset.results().find(x => x.plan); r.st = "ready"; radarAlr.save(r, "1"); window.__M.widget = null; radarWidget.fromStores(); return window.__M.widget; });
+    ok(w2 && /Dernière alerte : \w+ (Long|Short)/.test(w2.alr), "au lancement, rempli depuis le dernier scan gardé, avec la dernière alerte (« " + (w2 && w2.alr) + " »)");
     ok(w && w.rows.every((r, i, a) => !r.ready || a.slice(0, i).every(x => x.ready)), "les « Prêt » d'abord, en vert");
     await nav(page, "set");
     const a0 = await page.evaluate(() => ({ l: document.getElementById("a-loud").checked, f: document.getElementById("a-full").checked, ask: document.getElementById("a-fullask").hidden }));
