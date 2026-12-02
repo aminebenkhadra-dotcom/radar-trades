@@ -235,6 +235,17 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Price alerts checked while the app is open, and their test mode: the same big notification as in the background. */
+        @JavascriptInterface
+        public void notify(String title, String text, String tag, String tab) {
+            WatchService.alert(getApplicationContext(), title, text, tag == null ? "pal" : tag, tab);
+        }
+
+        @JavascriptInterface
+        public void palSoon(boolean near) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong("palSoon", near ? System.currentTimeMillis() : 0).apply();
+        }
+
         /** Home screen widget: the page's summary after a scan. */
         @JavascriptInterface
         public void widget(String json) {

@@ -165,6 +165,10 @@ async function open(browser, o) {
     if (p.startsWith("/futures/data/")) return json([]);
     /* market capitalisation ranks: the first ten coins and two stablecoins in level 1, APT and ARB in level 2 */
     if (p === "/cg/coins/markets") { if (o.noCap) return route.fulfill({ status: 503, body: "" }); const pg = +q.get("page") || 1; return json(pg > 1 ? [] : CAPS); }
+    /* price alerts (mémo 4): Binance Spot 1-minute candles, prices and Fear & Greed given by the test */
+    if (o.spot && p === "/bspot/api/v3/klines") return json(((o.spot.k && o.spot.k[sym]) || []).filter(k => k[0] >= (+q.get("startTime") || 0)));
+    if (o.spot && p === "/bspot/api/v3/ticker/price") return json(Object.keys(o.spot.px || {}).map(s => ({ symbol: s, price: String(o.spot.px[s]) })));
+    if (o.spot && p === "/news/fng") return json({ data: (o.spot.fng || []).map(v => ({ value: String(v), value_classification: "Greed" })) });
     if (p.startsWith("/bspot/") || p.startsWith("/mexc/")) return json([]);
     return route.fulfill({ status: 503, body: "" });
   });
@@ -364,7 +368,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     }
     ok(/\d+ %de ces setups ont atteint le TP1/.test(cf.replace(/\s+/g, "")) || /\d+ %\s*de ces setups ont atteint le TP1/.test(cf), tried[tried.length - 1] + " : " + cf.replace(/\s+/g, " ").slice(24, 170) + "…");
     if (SHOTS) { await page.$eval("#one-out .cfg", e => e.scrollIntoView()); await page.screenshot({ path: path.join(SHOTS, "p10-config.png") }); }
-    ok(tabs.length === 24, tabs.length + " pages ouvertes depuis l'accueil (Global compris), plus l'analyse d'une crypto");
+    ok(tabs.length === 25, tabs.length + " pages ouvertes depuis l'accueil (Global compris), plus l'analyse d'une crypto");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });
@@ -650,7 +654,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     const h = await page.evaluate(() => ({ title: document.getElementById("title").textContent, back: document.getElementById("back").hidden, scanHidden: document.getElementById("view-scan").hidden,
       lv: [...document.querySelectorAll("#hm-lv .hm-l")].map(b => b.dataset.go + ":" + b.querySelector("b").textContent), tiles: [...document.querySelectorAll("#view-home .hm-t")].map(b => b.dataset.go), tabsShown: !document.querySelector(".tabs").hidden }));
     ok(h.title === "Radar Trades" && h.back && h.scanHidden && !h.tabsShown, "l'appli s'ouvre sur l'accueil, sans la barre d'onglets");
-    ok(h.lv.join() === "l12345:Global,l1:Level 1,l2:Level 2,l3:Level 3,l4:Level 4,l5:Level 5" && h.tiles.length === 18, "accueil : Global, 5 Levels et " + h.tiles.length + " pages (" + h.tiles.join(", ") + ")");
+    ok(h.lv.join() === "l12345:Global,l1:Level 1,l2:Level 2,l3:Level 3,l4:Level 4,l5:Level 5" && h.tiles.length === 19, "accueil : Global, 5 Levels et " + h.tiles.length + " pages (" + h.tiles.join(", ") + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "p21-accueil.png") });
     /* a level: the cryptos in colour */
     await page.click('#hm-lv [data-go="l1"]'); await waitScan(page);
@@ -937,6 +941,66 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     await page.click("#back");
     await page.waitForSelector("#view-home:not([hidden])", { timeout: 10000 });
     ok(await page.evaluate(() => !!document.querySelector('#view-home [data-go="alr"]')), "tuile « Alertes reçues » sur l'accueil");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("P30", "Alertes de prix (mémo 4) : plan de sortie, mèche 1 min, SL posé puis touché, break-even, fin de cycle", async ok => {
+    const m1 = 6e4, PX = {};
+    [["TAO", 350], ["AVAX", 30], ["SOL", 150], ["LINK", 15], ["RENDER", 4], ["SEI", 0.2], ["INJ", 20], ["ONDO", 0.3], ["ETHFI", 0.8], ["ARB", 0.4], ["CELO", 0.4], ["FET", 0.9], ["PORTAL", 0.03], ["ALT", 0.02]].forEach(x => PX[x[0] + "USDT"] = x[1]);
+    /* PORTAL: a wick to 0.13 for three minutes, then back to 0.03: the last price is under every tier, the alerts must fire anyway */
+    const spot = { px: PX, k: {}, fng: [70, 72] };
+    const { ctx, page, errors } = await open(browser, { spot });
+    /* the page runs on its own clock: the candles are built on it, after the page has started */
+    const pnow = await page.evaluate(() => Date.now()), portal = [];
+    for (let i = 60; i > 0; i--) { const t = pnow - i * m1, w = i <= 30 && i > 27; portal.push([t, "0.03", w ? "0.13" : "0.031", "0.029", w ? "0.05" : "0.03", "1", t + m1 - 1]); }
+    spot.k.PORTALUSDT = portal;
+    await waitScan(page);
+    const p0 = await page.evaluate(() => { const o = radarPal.load(); return { n: o.alerts.filter(a => a.grp === "plan").length, tao: o.alerts.find(a => a.id === "plTAOP1") }; });
+    ok(p0.n === 42 && p0.tao.px === 373 && p0.tao.qty === 5.3 && p0.tao.op === ">", "plan préchargé : 42 paliers, TAO P1 à 373 $ pour 5,3 TAO");
+    await nav(page, "pal");
+    await page.waitForFunction(() => document.querySelectorAll("#view-pal .pal-r").length === 42, null, { timeout: 8000 });
+    await page.evaluate(() => radarPal.check({ quiet: true }));
+    await page.waitForFunction(() => /Break-even atteignable : (OUI|NON)/.test(document.querySelector(".pal-panel").textContent), null, { timeout: 8000 }).catch(() => {});
+    const v0 = await page.evaluate(() => ({ goal: /47\s554\s\$/.test(document.querySelector(".pal-panel").textContent), be: /Break-even atteignable : (OUI|NON)/.test(document.querySelector(".pal-panel").textContent) }));
+    ok(v0.goal && v0.be, "panneau : objectif 47 554 $ et « Break-even atteignable : OUI / NON »");
+    /* the wick: last check one hour ago, then a check */
+    await page.evaluate(async () => { await radarPal.idle(); await radarPal.idle(); });
+    const w = await page.evaluate(async () => { const o = radarPal.load(); o.last.PORTALUSDT = Date.now() - 3600e3; radarPal.save(o); window.__M.notes = []; const ev = await radarPal.check();
+      return { st: radarPal.load().alerts.filter(a => a.sym === "PORTAL").map(a => a.st).join("/"), ev: ev.map(e => e.a ? e.a.id : e.k), notes: window.__M.notes.filter(n => /PORTAL/.test(n.title)).map(n => n.title + " | " + n.text + " | " + n.tab) }; });
+    ok(w.ev.filter(x => /^plPORTAL/.test(x)).length === 3 && w.notes.length === 1 && /PORTAL a atteint 0,123 \$ \(P1, P2, P3\)/.test(w.notes[0]) && /\(21\s729 PORTAL\)/.test(w.notes[0]) && /palf~plPORTALP1/.test(w.notes[0]),
+      "mèche PORTAL à 0,13 $ pendant 3 min, dernier prix 0,03 $ : les 3 paliers partent, une seule notification (« " + (w.notes[0] || "rien") + " ») " + w.st + " " + w.ev.join(","));
+    const again = await page.evaluate(async () => { window.__M.notes = []; await radarPal.check(); return window.__M.notes.length; });
+    ok(again === 0, "jamais répétée au contrôle suivant");
+    /* TAO P1 by the test mode, then SL posé at 340 and a price at 339 */
+    const t1 = await page.evaluate(() => { window.__M.notes = []; radarPal.sim("TAO", 373); return window.__M.notes.map(n => n.title + " : " + n.text + " | " + n.tab); });
+    ok(t1.length === 1 && t1[0] === "TAO a atteint 373 $ (P1) : Pose un SL sur tes lignes P1 (5,3 TAO) et laisse courir. | palf~plTAOP1", "TAO P1 : « " + t1[0] + " »");
+    await page.evaluate(() => window.openTab("palf~plTAOP1"));
+    await page.waitForSelector("#pf-slok", { timeout: 8000 });
+    const f0 = await page.evaluate(() => ({ what: document.querySelector("#view-palf .pal-what").textContent, title: document.getElementById("title").textContent, amt: document.getElementById("pf-amt").value }));
+    ok(f0.title === "Fiche action" && /TAO a atteint 373/.test(f0.what) && /Touché le/.test(f0.what) && f0.amt === (5.3 * 373).toFixed(2), "la notification ouvre la fiche action : prix et heure touchés, « Vendu » prérempli à " + f0.amt + " $");
+    await page.fill("#pf-sl", "340"); await page.click("#pf-slok");
+    const f1 = await page.evaluate(() => { const a = radarPal.load().alerts.find(x => x.id === "plTAOP1"); return a.st + " " + a.sl; });
+    ok(f1 === "protected 340", "« SL posé » à 340 $ : palier protégé");
+    const t2 = await page.evaluate(() => { window.__M.notes = []; radarPal.sim("TAO", 341); const n1 = window.__M.notes.length; radarPal.sim("TAO", 339); return [n1, window.__M.notes.map(n => n.title + " : " + n.text)]; });
+    ok(t2[0] === 0 && t2[1].some(x => /^SL TAO P1 touché : Vérifie que la vente est passée/.test(x)), "prix simulé à 339 $ : « " + t2[1].join(" / ") + " »");
+    /* « Vendu » adds the cash; break-even and end of cycle */
+    await page.evaluate(() => window.openTab("palf~plTAOP1")); await page.waitForSelector("#pf-sold");
+    await page.fill("#pf-amt", "1802"); await page.click("#pf-sold");
+    const c1 = await page.evaluate(() => { const o = radarPal.load(); return { cash: o.cashed, st: o.alerts.find(x => x.id === "plTAOP1").st }; });
+    ok(c1.cash === 1802 && c1.st === "sold", "« Vendu » : 1 802 $ ajoutés à « Déjà encaissé »");
+    const be = await page.evaluate(() => { const o = radarPal.load(); o.cashed = 47000; radarPal.save(o); window.__M.notes = []; radarPal.sim("SOL", 151); return window.__M.notes.map(n => n.title + " : " + n.text); });
+    ok(be.some(x => /^Break-even atteignable : Vends le reste à encaisser \(554 \$\)/.test(x)), "break-even : « " + be.join(" / ") + " »");
+    const cy = await page.evaluate(() => { window.__M.notes = []; radarPal.simCycle(); return window.__M.notes.map(n => n.title + " : " + n.text); });
+    ok(cy.length === 1 && /^Fin de cycle : Vends au marché tout ce qui est au-dessus de son prix de revient/.test(cy[0]), "fin de cycle : « " + cy[0] + " »");
+    /* own alerts, reset to the plan */
+    await nav(page, "pal"); await page.click("[data-palfil=mine]");
+    await page.fill("#pn-sym", "btc"); await page.selectOption("#pn-op", "<"); await page.fill("#pn-px", "55000"); await page.fill("#pn-note", "renforcer"); await page.click("#pal-new button[type=submit]");
+    const mine = await page.evaluate(() => radarPal.load().alerts.filter(a => a.grp === "mine").map(a => a.pair + a.op + a.px));
+    ok(mine.join() === "BTCUSDT<55000", "« Mes alertes » : alerte créée (" + mine.join() + ")");
+    await page.click("[data-palfil=plan]"); await page.click("#pal-reset"); await page.click("#pal-reset");
+    const rs = await page.evaluate(() => { const o = radarPal.load(); return { tao: o.alerts.find(x => x.id === "plTAOP1").st, mine: o.alerts.filter(a => a.grp === "mine").length }; });
+    ok(rs.tao === "armed" && rs.mine === 1, "« Revenir au plan voté » : paliers rétablis, mes alertes gardées");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });

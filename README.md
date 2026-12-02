@@ -581,3 +581,22 @@ du trade ne dépend pas du levier ; seule la marge engagée change. Stop serré 
   à moins de 0,3 R de l'entrée), « Parti dans le bon sens », « Prix revenu vers le stop », « TP touché » ou « Stop touché ». Test P29.
 - 1/12 (4) : widget jamais vide (textes par défaut, redessiné à chaque ouverture de l'appli et rempli depuis le dernier scan gardé) ; il montre les trades « Prêt » avec entrée, stop, TP1 et levier, les « à surveiller » proches, Bitcoin avec sa tendance 1J et la pause rebond, la dernière alerte reçue et ce qu'elle est devenue, et le Suivi du réglage.
 - 1/12 (5) : second widget « Trades actifs » (`TradesWidget`) : positions Binance (ou leur copie) et trades suivis à la main, résultat en $ et en R, stop et TP, « ⚠ sans stop » en tête ; total et % du compte en haut ; mis à jour à chaque lecture des positions (appli et arrière-plan) ; un appui ouvre « Mes trades ». Le widget des setups s'appelle « Trades proposés ».
+
+## Mise à jour du 2/12/2026 : alertes de prix et plan de sortie (mémo 4)
+
+Page « Alertes de prix » (`pal`, tuile d'accueil dans « Mes trades ») et « Fiche action » (`palf`). L'appli alerte seulement : aucun ordre,
+aucune clé. Stockage `radar-pal` (dans la sauvegarde avec les autres clés `radar-`).
+- Plan de sortie du comité du 02/12/2026 préchargé : 14 cryptos × 3 paliers = 42 alertes « au-dessus de » avec quantité et action
+  (« pose un SL sur tes lignes P1 (5,3 TAO) et laisse courir. »). « Revenir au plan voté » rétablit les prix et quantités votés.
+- « Mes alertes » : paire Spot USDT, au-dessus / en dessous, prix, quantité facultative, note ; modifier, pause, supprimer, réarmer.
+- Détection : bougies 1 min de Binance Spot depuis le contrôle précédent (15 min au-delà de 16 h), plus haut / plus bas comparé au seuil,
+  donc une mèche de quelques minutes est vue. Une alerte part une fois, une seule notification par crypto (paliers groupés).
+- Après un palier : « SL posé » (prix saisi, palier « Protégé ») puis notification « SL TAO P1 touché : vérifie que la vente est passée » ;
+  « Vendu » ajoute le montant (prérempli quantité × prix) à « Déjà encaissé ».
+- Portefeuille : break-even atteignable (déjà encaissé + paliers non vendus × prix du jour ≥ capital 37 554 $ + futures 10 000 $, modifiables),
+  fin de cycle (Fear & Greed ≥ 85 pendant 14 jours de suite, alternative.me), date limite 01/10/2029.
+- Arrière-plan : contrôle à chaque passage du service ; toutes les 5 min quand un prix est à moins de 5 % d'un seuil (`palSoon`,
+  `nextCheckMin`), ces passages rapprochés ne relancent pas le scan. Le service démarre aussi s'il n'y a que des alertes de prix, et
+  reprend après redémarrage comme avant. Relais `/bspot/api/v3/klines`. Notifications en grand (canal de la grande alerte), un appui ouvre
+  la fiche action telle que notifiée. Mode test : prix simulé, fin de cycle simulée. Test P30 (mèche PORTAL, TAO P1 puis SL 340 → 339,
+  break-even, fin de cycle, mes alertes, retour au plan).

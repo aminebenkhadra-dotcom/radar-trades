@@ -225,6 +225,12 @@ public class WatchService extends Service {
         return (now / p + 1) * p + 75000L;
     }
 
+    /** Same grid, any length: the 5-minute checks of the price alerts. */
+    static long nextCheckMin(long now, int minutes) {
+        long p = Math.max(1, minutes) * 60000L;
+        return (now / p + 1) * p + 20000L;
+    }
+
     static boolean exactOk(Context ctx) {
         if (Build.VERSION.SDK_INT < 31) return true;
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -235,7 +241,9 @@ public class WatchService extends Service {
         AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         SharedPreferences p = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE);
-        long at = nextCheck(System.currentTimeMillis(), p.getInt("minutes", 15));
+        /* price alerts (mémo 4): every 5 minutes while a price is less than 5 % from a threshold, reported by the page at each check */
+        boolean soon = p.getLong("palSoon", 0) > System.currentTimeMillis() - 30 * 60000L;
+        long at = soon ? nextCheckMin(System.currentTimeMillis(), 5) : nextCheck(System.currentTimeMillis(), p.getInt("minutes", 15));
         boolean exact = exactOk(this);
         try {
             if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, tick());
@@ -264,6 +272,12 @@ public class WatchService extends Service {
         @JavascriptInterface
         public void notify(String title, String text, String tag, String tab) {
             alert(getApplicationContext(), title, text, tag == null ? "setup" : tag, tab);
+        }
+
+        /** Price alerts: true while a price is less than 5 % from a threshold, for checks every 5 minutes. */
+        @JavascriptInterface
+        public void palSoon(boolean near) {
+            getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).edit().putLong("palSoon", near ? System.currentTimeMillis() : 0).apply();
         }
 
         @JavascriptInterface

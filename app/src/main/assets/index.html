@@ -465,6 +465,18 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
 .alr-p span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.alr-p b{font-size:15px}
 .alr-g{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.alr-g span{font-size:12px;padding:3px 8px;border-radius:8px;background:var(--sunk)}
 .alr-g .pos{color:var(--pos,#2ebd85)}.alr-g .warn{color:var(--warn,#f0b90b)}.alr-g .neg{color:var(--neg,#f6465d)}
+.pal-panel{background:var(--surface);border:1px solid var(--line,#2a2f36);border-radius:14px;padding:12px;margin:8px 0}
+.pal-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pal-k div{background:var(--sunk);border-radius:10px;padding:8px 10px}
+.pal-k span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.pal-k b{font-size:16px}
+.pal-be{margin:10px 0 6px;font-size:15px}.pal-be.pos b{color:var(--pos,#2ebd85)}
+.pal-mini{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pal-mini label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px;flex:1 1 30%}
+.pal-mini input{min-width:0;flex:1 1 40%}.pal-seg{margin:10px 0}
+.pal-list{display:flex;flex-direction:column;gap:6px}.pal-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:1px solid var(--line,#2a2f36);border-left-width:4px;background:var(--surface);border-radius:12px;padding:9px 12px;color:var(--ink)}
+.pal-r b{font-size:15px}.pal-r span{font-size:12.5px;color:var(--muted)}.pal-st{text-align:right}.pal-d{text-align:right}
+.pal-r.pos{border-left-color:var(--pos,#2ebd85)}.pal-r.pos .pal-st{color:var(--pos,#2ebd85);font-weight:700}.pal-r.warn{border-left-color:var(--warn,#f0b90b)}.pal-r.prot{border-left-color:#5b8def}.pal-r.mute{border-left-color:var(--line,#2a2f36)}
+.pal-new{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;align-items:center}.pal-new input,.pal-new select{flex:1 1 40%;min-width:0}
+.pal-what{display:flex;flex-direction:column;gap:3px;background:var(--sunk);border-radius:12px;padding:12px;margin:8px 0}.pal-what b{font-size:18px}.pal-what.pos b{color:var(--pos,#2ebd85)}.pal-what.neg b{color:var(--neg,#f6465d)}
+.pal-what span{color:var(--muted);font-size:13px}.pal-test{margin:14px 0}.pal-test summary{color:var(--muted);font-size:13px}
 .tcmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 6px}
 .tcr{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line,#2a2f36);background:var(--surface);border-radius:12px;padding:10px 12px;color:var(--ink)}
 .tcr.on{border-color:var(--accent,#f0b90b)}
@@ -573,6 +585,8 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
   <section class="view" id="view-aft" hidden></section>
   <section class="view" id="view-trk" hidden></section>
   <section class="view" id="view-alr" hidden></section>
+  <section class="view" id="view-pal" hidden></section>
+  <section class="view" id="view-palf" hidden></section>
   <section class="view" id="view-mkt" hidden></section>
   <section class="view" id="view-cyc" hidden></section>
   <section class="view" id="view-tmp" hidden></section>
@@ -2455,6 +2469,159 @@ function scan(m){
    the hour of the recommendation, so an entry is not made long after the right moment. Kept on the device, 48 hours at most */
 function hm(t){return new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}
 function hmd(t){var d=new Date(t);return new Date().toDateString()===d.toDateString()?hm(t):d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+" "+hm(t)}
+/* ---------- Alertes de prix (mémo 4 du 2/12/2026) : the exit plan voted by the committee, 3 tiers per crypto, plus Amine's own alerts.
+   The app only alerts: no order, no key. Each check reads the 1-minute candles of Binance Spot since the previous check and compares the
+   threshold to their high (alert « au-dessus ») or low (« en dessous »), so a wick of a few minutes is not missed. An alert fires once;
+   « Réarmer » starts it again. After a tier, Amine sets his own Stop Market on Binance and types its price here (« SL posé »): the tier is
+   « Protégé » and a fall under that price sends « SL touché ». « Vendu » adds the cash to « Déjà encaissé ». Portfolio alerts: break-even
+   reachable, end of cycle (Fear & Greed ≥ 85 for 14 days in a row), deadline 1/10/2029. Everything stays on the phone ---------- */
+var PAL_V="2026-12-02";
+var PAL_PLAN=[["TAO",373,5.3,437,5.0,504,5.0],["AVAX",40.4,40.93,44.4,40.0,49.3,33.40],["SOL",225,5.484,260,1.0,279,10.093],["LINK",22.73,20,25.26,20,27.79,20],
+  ["RENDER",7.09,336.8,8.30,450.0,9.58,319.0],["SEI",0.270,4194.25,0.330,3500,0.402,3500],["INJ",30.1,93.06,34.7,60.0,40.6,71.94],["ONDO",0.395,403.8,0.464,600,0.534,400],
+  ["ETHFI",1.05,472.35,1.20,200,1.41,335],["ARB",0.526,803.83,0.615,450,0.711,750],["CELO",0.517,2242,0.610,1700,0.770,1300],["FET",1.25,1644,1.46,1506.11,1.69,1493.89],
+  ["PORTAL",0.083,8393,0.100,7000,0.123,6336],["ALT",0.0340,11947,0.0433,11141,0.0513,13858.9]];
+var PAL_TARGET={inv:37554,fut:10000},PAL_END=Date.parse("2029-10-01T00:00:00Z");
+function palPlanAlerts(){var a=[];PAL_PLAN.forEach(function(c){for(var k=0;k<3;k++){var t="P"+(k+1),p=c[1+2*k],q=c[2+2*k];
+  a.push({id:"pl"+c[0]+t,grp:"plan",sym:c[0],pair:c[0]+"USDT",op:">",px:p,qty:q,tier:t,on:true,st:"armed",orig:{px:p,qty:q},
+    note:"pose un SL sur tes lignes "+t+" ("+fr(q,q%1?Math.min(3,String(q).split(".")[1].length):0)+" "+c[0]+") et laisse courir."})}});return a}
+function palLoad(){var o=null;try{o=JSON.parse(localStorage.getItem("radar-pal")||"null")}catch(e){}
+  if(!o||typeof o!=="object"||!Array.isArray(o.alerts)){o={v:PAL_V,alerts:palPlanAlerts(),target:{inv:PAL_TARGET.inv,fut:PAL_TARGET.fut},cashed:0,last:{},port:{}};palSave(o)}
+  o.last=o.last||{};o.port=o.port||{};o.target=o.target||{inv:PAL_TARGET.inv,fut:PAL_TARGET.fut};return o}
+function palSave(o){try{localStorage.setItem("radar-pal",JSON.stringify(o))}catch(e){}}
+function palActive(){try{var o=JSON.parse(localStorage.getItem("radar-pal")||"null");return!o||o.alerts.some(function(a){return a.on&&(a.st==="armed"||a.st==="protected")})}catch(e){return true}}
+function palGoal(o){return(+o.target.inv||0)+(+o.target.fut||0)}
+/* a price as the plan writes it: 373 $, 0,123 $, 22,73 $ (no trailing zeros) */
+function palQty(q){var t=String(+(+q).toPrecision(8)),d=t.indexOf(".")>=0?Math.min(4,t.split(".")[1].length):0;return fr(q,d)}
+function palPx(v){if(!isFinite(v))return"–";var t=String(+(+v).toPrecision(6)),d=t.indexOf(".")>=0?Math.min(8,t.split(".")[1].length):0;return fr(v,d)+" $"}
+/* the price of the day of every pair of the alerts, for the list and the panel */
+var palPrice={};
+function palPrices(){return fetch("/bspot/api/v3/ticker/price").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){
+  (Array.isArray(a)?a:[]).forEach(function(x){if(x&&x.symbol)palPrice[x.symbol]=+x.price})}).catch(function(){})}
+/* 1-minute candles since the previous check (15-minute ones when it is more than 16 hours ago) */
+function palCandles(pair,from,now){var gap=now-from,iv=gap>16*36e5?"15m":"1m",st=Math.max(from,now-(iv==="1m"?999:999*15)*6e4);
+  return fetch("/bspot/api/v3/klines?symbol="+encodeURIComponent(pair)+"&interval="+iv+"&startTime="+st+"&limit=1000").then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(a){return(Array.isArray(a)?a:[]).map(function(k){return{t:+k[0],h:+k[2],l:+k[3],c:+k[4]}})})}
+/* the alerts of one pair read on candles: tiers and own alerts touched, SL touched; returns the events */
+function palEval(o,pair,k,now){var ev=[];if(!k.length)return ev;palPrice[pair]=k[k.length-1].c;
+  o.alerts.forEach(function(a){if(a.pair!==pair||!a.on)return;
+    if(a.st==="armed"){for(var i=0;i<k.length;i++){var c=k[i];if(a.op===">"?c.h>=a.px:c.l<=a.px){a.st="hit";a.hit={t:c.t,px:a.op===">"?c.h:c.l,last:k[k.length-1].c};ev.push({k:"hit",a:a});break}}}
+    else if(a.st==="protected"&&a.sl>0){for(var j=0;j<k.length;j++){if(k[j].l<=a.sl){a.st="slhit";a.slHit={t:k[j].t,px:Math.min(a.sl,k[j].l)};ev.push({k:"sl",a:a});break}}}});
+  o.last[pair]=now;return ev}
+/* portfolio: what the tiers not sold are worth at today's price */
+function palWorth(o){var v=0,miss=0;o.alerts.forEach(function(a){if(a.grp!=="plan"||a.st==="sold"||!(a.qty>0))return;var p=palPrice[a.pair];if(isFinite(p))v+=a.qty*p;else miss++});return{v:v,miss:miss}}
+function palPort(o,fng,now){var ev=[],g=palGoal(o),w=palWorth(o);
+  if(!o.port.be&&!w.miss&&(+o.cashed||0)+w.v>=g){o.port.be={t:now,rest:Math.max(0,g-(+o.cashed||0)),worth:w.v};ev.push({k:"be"})}
+  if(!o.port.cyc&&fng&&fng.run>=14){o.port.cyc={t:now,run:fng.run};ev.push({k:"cyc"})}
+  if(!o.port.end&&now>=PAL_END){o.port.end={t:now};ev.push({k:"end"})}
+  return ev}
+/* Fear & Greed of the last 30 days: how many days in a row, up to today, at 85 or more */
+function palFng(){return fetch("/news/fng").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var d=(j&&j.data)||[],run=0;
+  for(var i=0;i<d.length;i++){if(+d[i].value>=85)run++;else break}return{v:d.length?+d[0].value:null,run:run}}).catch(function(){return null})}
+/* the notification text of each event; several alerts of one crypto at once make one notification */
+function palNotify(ev,o){if(!ev.length)return;var by={};ev.forEach(function(e){var k=e.a?e.a.sym+e.k:e.k;(by[k]=by[k]||[]).push(e)});
+  Object.keys(by).forEach(function(k){var g=by[k],e=g[0],t,x,tab;
+    if(e.k==="hit"){var tiers=g.map(function(y){return y.a.tier||"alerte"}).join(", "),q=g.reduce(function(s,y){return s+(+y.a.qty||0)},0),top=g[g.length-1].a;
+      t=e.a.sym+" a atteint "+palPx(top.px)+" ("+tiers+")";
+      x=g.length===1?(e.a.note||"Prix "+(e.a.op===">"?"au-dessus de ":"en dessous de ")+palPx(e.a.px)):"pose un SL sur tes lignes "+tiers+" ("+palQty(q)+" "+e.a.sym+") et laisse courir.";
+      x=x.charAt(0).toUpperCase()+x.slice(1);tab="palf~"+e.a.id}
+    else if(e.k==="sl"){t="SL "+e.a.sym+(e.a.tier?" "+e.a.tier:"")+" touché";x="Vérifie que la vente est passée (SL à "+palPx(e.a.sl)+").";tab="palf~"+e.a.id}
+    else if(e.k==="be"){t="Break-even atteignable";x="Vends le reste à encaisser ("+fr(o.port.be.rest,0)+" $), puis laisse courir le reste avec les SL.";tab="pal~be"}
+    else{t=e.k==="cyc"?"Fin de cycle":"Date limite du plan";x="Vends au marché tout ce qui est au-dessus de son prix de revient.";tab="pal~"+e.k}
+    try{if(window.Android&&Android.notify)Android.notify(t,x,"pal"+k,tab)}catch(err){}})}
+/* one check of every pair with an armed or protected alert (background service, and the Alertes page when it opens) */
+var palBusy=false,palRun=null,palNear=false;
+/* a check asked while another runs waits for it, then runs on its own candles (nothing read twice: each pair starts at its last check) */
+function palCheck(opt){if(palBusy&&palRun)return palRun.then(function(){return palCheck(opt)});var pr=palCheck1(opt);palRun=pr;return pr}
+function palCheck1(opt){opt=opt||{};palBusy=true;var o=palLoad(),now=Date.now(),pairs={},all=[];
+  o.alerts.forEach(function(a){if(a.on&&(a.st==="armed"||a.st==="protected"))pairs[a.pair]=1});
+  var ps=Object.keys(pairs);
+  return Promise.all(ps.map(function(p){var from=o.last[p]||now-15*6e4;return palCandles(p,from,now).then(function(k){all=all.concat(palEval(o,p,k,now))}).catch(function(){})}))
+    .then(function(){return palPrices()}).then(function(){return palFng()}).then(function(f){o.fng=f||o.fng;all=all.concat(palPort(o,f,now));
+      /* checks every 5 minutes while a price is less than 5 % from its threshold (background service) */
+      var near=o.alerts.some(function(a){var p=palPrice[a.pair];if(!a.on||!isFinite(p))return false;
+        if(a.st==="armed")return Math.abs(a.px-p)/a.px<0.05;if(a.st==="protected"&&a.sl>0)return(p-a.sl)/a.sl<0.05;return false});
+      palNear=near;try{if(window.Android&&Android.palSoon)Android.palSoon(near)}catch(e){}
+      o.at=now;palSave(o);if(!opt.quiet)palNotify(all,o);palBusy=false;return all})
+    .catch(function(){palBusy=false;return all})}
+/* mode test: a price typed by hand plays the same rules (tier, SL, break-even), notification included */
+function palSimulate(sym,price){var o=palLoad(),pair=String(sym).toUpperCase().replace(/USDT$/,"")+"USDT",now=Date.now();
+  var ev=palEval(o,pair,[{t:now,h:price,l:price,c:price}],now);ev=ev.concat(palPort(o,o.fng,now));palSave(o);palNotify(ev,o);return ev}
+function palSimCycle(){var o=palLoad(),now=Date.now(),ev=palPort(o,{v:88,run:14},now);palSave(o);palNotify(ev,o);return ev}
+/* ---------- screens ---------- */
+var palFilter="plan",palEdit="",palFocus="";
+function palDist(a){var p=palPrice[a.pair];if(!isFinite(p))return null;return a.st==="protected"&&a.sl>0?(p-a.sl)/a.sl*100:(a.px-p)/p*100*(a.op===">"?1:-1)}
+function palColor(a){if(a.st==="hit"||a.st==="slhit")return"pos";var d=palDist(a);if(a.st==="protected")return"prot";if(d!==null&&d<=10)return"warn";return"mute"}
+function palStateTxt(a){return{armed:a.on?"Armé":"En pause",hit:"Atteint : action à faire",protected:"Protégé · SL "+(a.sl?palPx(a.sl):""),slhit:"SL touché",sold:"Vendu"}[a.st]||a.st}
+function palPanel(o){var g=palGoal(o),w=palWorth(o),c=+o.cashed||0,rest=Math.max(0,g-c),ok=!w.miss&&c+w.v>=g;
+  return'<div class="pal-panel"><div class="pal-k"><div><span>Objectif</span><b>'+fr(g,0)+' $</b></div><div><span>Déjà encaissé</span><b>'+fr(c,0)+' $</b></div>'
+    +'<div><span>Valeur du jour</span><b>'+(w.miss?"–":fr(w.v,0)+" $")+'</b></div><div><span>Reste à encaisser</span><b>'+fr(rest,0)+' $</b></div></div>'
+    +'<div class="pal-be '+(ok?"pos":"")+'">Break-even atteignable : <b>'+(w.miss?"prix en cours de lecture":ok?"OUI":"NON")+"</b></div>"
+    +'<div class="pal-mini"><label>Capital investi <input id="pal-inv" inputmode="decimal" value="'+fr(o.target.inv,0).replace(/\s/g,"")+'"></label><label>Pertes futures <input id="pal-fut" inputmode="decimal" value="'+fr(o.target.fut,0).replace(/\s/g,"")+'"></label><label>Déjà encaissé <input id="pal-cash" inputmode="decimal" value="'+fr(c,2).replace(/\s/g,"")+'"></label></div>'
+    +(o.fng&&o.fng.v!==null?'<div class="sub">Peur et avidité : '+o.fng.v+"/100"+(o.fng.run?" · "+o.fng.run+" jour"+(o.fng.run>1?"s":"")+" de suite à 85 ou plus (14 pour « Fin de cycle »)":"")+" · date limite du plan : 01/10/2029</div>":"")
+    +(o.port.be?'<div class="hbox">Break-even atteignable depuis le '+hmd(o.port.be.t)+" : vends le reste à encaisser ("+fr(o.port.be.rest,0)+" $), puis laisse courir le reste avec les SL.</div>":"")
+    +(o.port.cyc||o.port.end?'<div class="hbox warn">'+(o.port.cyc?"Fin de cycle ("+hmd(o.port.cyc.t)+")":"Date limite atteinte")+" : vends au marché tout ce qui est au-dessus de son prix de revient.</div>":"")+"</div>"}
+function palRow(a){var p=palPrice[a.pair],d=palDist(a),c=palColor(a);
+  return'<button type="button" class="pal-r '+c+'" data-palf="'+esc(a.id)+'"><b>'+esc(a.sym)+(a.tier?" "+a.tier:"")+'</b><span class="pal-st">'+esc(palStateTxt(a))+"</span>"
+    +"<span>"+(a.op===">"?"≥ ":"≤ ")+palPx(a.px)+(a.qty?" · "+palQty(a.qty)+" "+esc(a.sym):"")+"</span>"
+    +'<span class="pal-d">'+(isFinite(p)?"prix "+palPx(p)+(d!==null&&a.st!=="hit"&&a.st!=="sold"&&a.st!=="slhit"?" · "+(d>=0?"encore ":"")+sgn(d,1)+" %":""):"prix –")+"</span></button>"}
+function renderPal(){var el=$("view-pal");if(!el)return;var o=palLoad();
+  var a=o.alerts.filter(function(x){return palFilter==="plan"?x.grp==="plan":x.grp!=="plan"});
+  a.sort(function(x,y){var r=function(z){return z.st==="hit"||z.st==="slhit"?0:z.st==="sold"?3:z.on?1:2};var u=r(x)-r(y);if(u)return u;var dx=palDist(x),dy=palDist(y);return(dx===null?1e9:Math.abs(dx))-(dy===null?1e9:Math.abs(dy))});
+  var act=o.alerts.filter(function(x){return x.st==="hit"||x.st==="slhit"}).length;
+  var h='<div class="lvh"><h2>Alertes de prix</h2><span class="sub">l\'appli alerte seulement : aucun ordre sur Binance, aucune clé'+(o.at?" · contrôle "+hmd(o.at):"")+"</span></div>"
+    +(NATIVE&&!(S.alv||S.atr||S.abrut!==false)?'<div class="hbox warn">La surveillance en arrière-plan doit rester active pour recevoir ces alertes (Réglages › Alertes).</div>':"")
+    +palPanel(o)
+    +'<div class="seg pal-seg" role="group"><button type="button" data-palfil="plan" aria-pressed="'+(palFilter==="plan")+'">Plan de sortie</button><button type="button" data-palfil="mine" aria-pressed="'+(palFilter!=="plan")+'">Mes alertes</button></div>'
+    +(act?'<div class="hbox">'+act+" alerte"+(act>1?"s":"")+" atteinte"+(act>1?"s":"")+" : action à faire.</div>":"")
+    +'<div class="pal-list">'+(a.length?a.map(palRow).join(""):'<div class="empty">Aucune alerte ici.</div>')+"</div>"
+    +(palFilter==="plan"?'<div class="acts"><button type="button" class="ghost" id="pal-reset">'+(palArm==="reset"?"Toucher encore pour revenir au plan voté":"Revenir au plan voté")+'</button></div><div class="sub">Plan de sortie voté par le comité le 02/12/2026 : 14 cryptos, 3 paliers chacune. ONDO et ALT restent sous leur prix de revient : décision du comité.</div>'
+      :'<form class="pal-new" id="pal-new"><b>Nouvelle alerte</b><input id="pn-sym" placeholder="Crypto (ex. BTC)" autocapitalize="characters"><select id="pn-op"><option value=">">au-dessus de</option><option value="<">en dessous de</option></select><input id="pn-px" inputmode="decimal" placeholder="Prix $"><input id="pn-qty" inputmode="decimal" placeholder="Quantité (facultatif)"><input id="pn-note" placeholder="Action à faire"><button type="submit">Créer</button></form>')
+    +'<details class="pal-test"><summary>Mode test</summary><div class="sub">Simule un prix : les mêmes règles s\'appliquent (palier, SL, break-even), notification comprise. Réarme ensuite.</div><div class="pal-mini"><input id="pt-sym" placeholder="Crypto" autocapitalize="characters"><input id="pt-px" inputmode="decimal" placeholder="Prix simulé $"><button type="button" class="ghost" id="pt-go">Simuler</button><button type="button" class="ghost" id="pt-cyc">Simuler fin de cycle</button></div><div class="sub" id="pt-out"></div></details>';
+  el.innerHTML=h}
+function renderPalF(id){var el=$("view-palf");if(!el)return;var o=palLoad(),a=o.alerts.filter(function(x){return x.id===id})[0];
+  if(!a){el.innerHTML='<div class="empty">Alerte introuvable.</div>';return}
+  var p=palPrice[a.pair],ed=palEdit===a.id,txt=a.note?a.note.charAt(0).toUpperCase()+a.note.slice(1):"";
+  var h='<div class="lvh"><h2>'+esc(a.sym)+(a.tier?" · "+a.tier:"")+'</h2><span class="sub">'+(a.grp==="plan"?"Plan de sortie 02/12/2026":"Mon alerte")+" · "+esc(palStateTxt(a))+"</span></div>";
+  if(a.st==="hit")h+='<div class="pal-what pos"><b>'+esc(a.sym)+" a atteint "+palPx(a.px)+"</b><span>Touché le "+hmd(a.hit.t)+(a.hit.px?" · plus haut lu "+palPx(a.hit.px):"")+"</span></div>"
+    +'<div class="hbox">'+esc(txt||"Seuil atteint.")+"</div>";
+  if(a.st==="slhit")h+='<div class="pal-what neg"><b>SL '+esc(a.sym)+(a.tier?" "+a.tier:"")+" touché</b><span>Le "+hmd(a.slHit.t)+" · SL "+palPx(a.sl)+'</span></div><div class="hbox warn">Vérifie sur Binance que la vente est passée.</div>';
+  if(a.st==="protected")h+='<div class="pal-what"><b>Protégé</b><span>SL posé à '+palPx(a.sl)+(isFinite(p)?" · prix "+palPx(p)+" ("+sgn((p-a.sl)/a.sl*100,1)+" % au-dessus)":"")+"</span></div>";
+  if(a.st==="sold")h+='<div class="pal-what"><b>Vendu</b><span>'+fr(a.sold.amt,2)+" $ encaissés le "+hmd(a.sold.t)+"</span></div>";
+  h+='<div class="alr-p"><div><span>Seuil</span><b>'+(a.op===">"?"≥ ":"≤ ")+palPx(a.px)+"</b></div>"+(a.qty?"<div><span>Quantité</span><b>"+palQty(a.qty)+"</b></div>":"")+"<div><span>Prix du jour</span><b>"+(isFinite(p)?palPx(p):"–")+"</b></div></div>";
+  h+='<div class="pal-acts">';
+  if(a.st==="hit"||a.st==="protected"||a.st==="slhit")h+='<div class="pal-mini"><input id="pf-sl" inputmode="decimal" placeholder="Prix du SL $" value="'+(a.sl?String(a.sl):"")+'"><button type="button" id="pf-slok">SL posé</button></div>';
+  if(a.st!=="sold")h+='<div class="pal-mini"><input id="pf-amt" inputmode="decimal" placeholder="Montant encaissé $" value="'+(a.qty?(a.qty*(a.st==="slhit"?a.sl:a.hit?a.px:(isFinite(p)?p:a.px))).toFixed(2):"")+'"><button type="button" id="pf-sold">Vendu</button></div>';
+  h+='<div class="acts"><button type="button" class="ghost" id="pf-rearm">Réarmer</button><button type="button" class="ghost" id="pf-pause">'+(a.on?"Mettre en pause":"Reprendre")+'</button><button type="button" class="ghost" id="pf-edit">Modifier</button><button type="button" class="ghost" id="pf-del">'+(palArm==="del"+a.id?"Toucher encore pour supprimer":"Supprimer")+"</button></div></div>";
+  if(ed)h+='<form class="pal-new" id="pf-form"><b>Modifier</b><select id="pe-op"><option value=">"'+(a.op===">"?" selected":"")+'>au-dessus de</option><option value="<"'+(a.op==="<"?" selected":"")+'>en dessous de</option></select><input id="pe-px" inputmode="decimal" value="'+a.px+'"><input id="pe-qty" inputmode="decimal" value="'+(a.qty||"")+'" placeholder="Quantité"><input id="pe-note" value="'+esc(a.note||"")+'" placeholder="Action à faire"><button type="submit">Enregistrer</button></form>';
+  if(a.orig&&(a.px!==a.orig.px||a.qty!==a.orig.qty))h+='<div class="sub">Plan voté : '+palPx(a.orig.px)+" · "+fr(a.orig.qty,3)+" "+esc(a.sym)+"</div>";
+  el.innerHTML=h}
+var palArm="",palArmT=0;function palArmed(k){if(palArm===k){palArm="";clearTimeout(palArmT);return true}palArm=k;clearTimeout(palArmT);palArmT=setTimeout(function(){palArm="";palRedraw()},5000);palRedraw();return false}
+function palRedraw(){if(view==="pal")renderPal();else if(view==="palf")renderPalF(palFocus)}
+function palNum(id){var v=num(($(id)||{}).value);return isFinite(v)?v:NaN}
+function palUpd(fn){var o=palLoad();fn(o);palSave(o);palRedraw()}
+document.addEventListener("click",function(e){var t=e.target;if(!t.closest)return;var b;
+  if((b=t.closest("[data-palfil]"))){palFilter=b.dataset.palfil;renderPal();return}
+  if((b=t.closest("[data-palf]"))){palFocus=b.dataset.palf;palEdit="";setView("palf");return}
+  if(t.closest("#pal-reset")){if(!palArmed("reset"))return;palUpd(function(o){var keep=o.alerts.filter(function(a){return a.grp!=="plan"});o.alerts=palPlanAlerts().concat(keep);o.port={}});return}
+  if(t.closest("#pt-go")){var s=($("pt-sym").value||"").trim(),v=palNum("pt-px");if(!s||!isFinite(v))return;var ev=palSimulate(s,v);
+    $("pt-out").textContent=ev.length?ev.length+" alerte"+(ev.length>1?"s":"")+" déclenchée"+(ev.length>1?"s":"")+" : "+ev.map(function(x){return x.a?x.a.sym+" "+(x.a.tier||"")+(x.k==="sl"?" SL":""):x.k}).join(", "):"Aucune alerte à ce prix.";setTimeout(renderPal,1500);return}
+  if(t.closest("#pt-cyc")){palSimCycle();renderPal();return}
+  var id=palFocus;
+  if(t.closest("#pf-slok")){var sl=palNum("pf-sl");if(!(sl>0))return;palUpd(function(o){o.alerts.forEach(function(a){if(a.id===id){a.sl=sl;a.st="protected";a.slHit=null}})});return}
+  if(t.closest("#pf-sold")){var amt=palNum("pf-amt");if(!(amt>=0))return;palUpd(function(o){o.alerts.forEach(function(a){if(a.id===id){a.st="sold";a.sold={t:Date.now(),amt:amt}}});o.cashed=(+o.cashed||0)+amt});return}
+  if(t.closest("#pf-rearm")){palUpd(function(o){o.alerts.forEach(function(a){if(a.id===id){a.st="armed";a.on=true;a.hit=null;a.slHit=null;a.sold=null}});o.last={}});return}
+  if(t.closest("#pf-pause")){palUpd(function(o){o.alerts.forEach(function(a){if(a.id===id)a.on=!a.on})});return}
+  if(t.closest("#pf-edit")){palEdit=palEdit===id?"":id;renderPalF(id);return}
+  if(t.closest("#pf-del")){if(!palArmed("del"+id))return;palUpd(function(o){o.alerts=o.alerts.filter(function(a){return a.id!==id})});setView("pal");return}});
+document.addEventListener("submit",function(e){var f=e.target;
+  if(f.id==="pal-new"){e.preventDefault();var s=($("pn-sym").value||"").trim().toUpperCase().replace(/USDT$/,""),p=palNum("pn-px"),q=palNum("pn-qty");if(!/^[A-Z0-9]{2,15}$/.test(s)||!(p>0))return;
+    palUpd(function(o){o.alerts.push({id:"me"+s+Date.now().toString(36),grp:"mine",sym:s,pair:s+"USDT",op:$("pn-op").value===">"?">":"<",px:p,qty:q>0?q:0,on:true,st:"armed",note:($("pn-note").value||"").trim()})});return}
+  if(f.id==="pf-form"){e.preventDefault();var p2=palNum("pe-px"),q2=palNum("pe-qty");if(!(p2>0))return;palEdit="";
+    palUpd(function(o){o.alerts.forEach(function(a){if(a.id===palFocus){a.op=$("pe-op").value===">"?">":"<";a.px=p2;a.qty=q2>0?q2:0;a.note=($("pe-note").value||"").trim();if(a.st==="armed")o.last[a.pair]=Date.now()}})})}});
+document.addEventListener("change",function(e){var id=e.target&&e.target.id,v=num(e.target.value);if(!/^pal-(inv|fut|cash)$/.test(id||"")||!isFinite(v))return;
+  palUpd(function(o){if(id==="pal-inv")o.target.inv=v;else if(id==="pal-fut")o.target.fut=v;else o.cashed=v;o.port.be=null})});
+function palBadge(){try{var n=palLoad().alerts.filter(function(a){return a.st==="hit"||a.st==="slhit"}).length;return n?'<span class="bd">'+n+"</span>":""}catch(e){return""}}
+window.radarPal={idle:function(){return(palRun||Promise.resolve()).then(function(){return palBusy?palRun:null})},load:palLoad,save:palSave,eval:palEval,check:palCheck,sim:palSimulate,simCycle:palSimCycle,price:palPrice,worth:palWorth};
 /* ---------- « Alertes reçues » (1/12/2026, « quand j'appuie sur la notification, l'appli rescanne et le trade n'est plus actif »):
    every ready-trade notification saves the trade as it was notified (plan, size, leverage, checks). The notification opens that card;
    the card then says, from the 15-minute candles since the alert, whether the entry is still there, the price has gone, or the stop or
@@ -2943,17 +3110,17 @@ function takeSetup(r){
   addTrade({sym:r.sym,full:r.full||r.sym+"USDT",dir:r.dir,entry:v(r.plan.entry),qty:q,sl:v(r.plan.sl),tp:v(r.plan.tp1),lev:z?z.lev:+S.lev,st:r.st})}
 /* page titles, and the way back: every page is a step in the history, so Android's back button returns to the home page */
 var TITLES={home:"Radar Trades",l12345:"Global",l1:"Level 1",l2:"Level 2",l3:"Level 3",l4:"Level 4",l5:"Level 5",mkt:"Tendance",cyc:"Cycle",tmp:"Temporalité",one:"Analyser",fund:"Fondamental",
-  trades:"Mes trades",aft:"Après sortie",trk:"Suivi",alr:"Alertes reçues",news:"Actus",res:"Résultats",pf:"Portefeuille",cap:"Capital",earn:"Earn",sim:"Simulateur",hbtc:"Heatmap BTC",heth:"Heatmap ETH",set:"Réglages"},navQuiet=false;
+  trades:"Mes trades",aft:"Après sortie",trk:"Suivi",alr:"Alertes reçues",pal:"Alertes de prix",palf:"Fiche action",news:"Actus",res:"Résultats",pf:"Portefeuille",cap:"Capital",earn:"Earn",sim:"Simulateur",hbtc:"Heatmap BTC",heth:"Heatmap ETH",set:"Réglages"},navQuiet=false;
 function setView(v){
   if(!TITLES[v])v="trades";
   if(!BG&&!navQuiet){try{if(location.hash.slice(1).split("~")[0]!==v)history.pushState({v:v},"","#"+v)}catch(e){}}
   $("title").textContent=TITLES[v];$("back").hidden=v==="home";$("logo").hidden=v!=="home";
   var isScan=SCANS.indexOf(v)>=0,isHeat=v==="hbtc"||v==="heth";
-  view=isScan?"scan":isHeat?"heat":v==="one"||v==="fund"||v==="pf"||v==="res"||v==="news"||v==="mkt"||v==="cyc"||v==="earn"||v==="tmp"||v==="sim"||v==="cap"||v==="aft"||v==="trk"||v==="alr"||v==="home"||v==="set"?v:"trades";
+  view=isScan?"scan":isHeat?"heat":v==="one"||v==="fund"||v==="pf"||v==="res"||v==="news"||v==="mkt"||v==="cyc"||v==="earn"||v==="tmp"||v==="sim"||v==="cap"||v==="aft"||v==="trk"||v==="alr"||v==="pal"||v==="palf"||v==="home"||v==="set"?v:"trades";
   $("view-home").hidden=view!=="home";$("view-set").hidden=view!=="set";
   [].forEach.call(document.querySelectorAll(".tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.v===v)});
   $("view-scan").hidden=view!=="scan";$("view-trades").hidden=view!=="trades";$("view-heat").hidden=view!=="heat";
-  $("view-news").hidden=view!=="news";$("view-res").hidden=view!=="res";$("view-aft").hidden=view!=="aft";$("view-trk").hidden=view!=="trk";$("view-alr").hidden=view!=="alr";$("view-pf").hidden=view!=="pf";$("view-one").hidden=view!=="one";$("view-fund").hidden=view!=="fund";$("view-mkt").hidden=view!=="mkt";$("view-cyc").hidden=view!=="cyc";$("view-earn").hidden=view!=="earn";$("view-sim").hidden=view!=="sim";$("view-cap").hidden=view!=="cap";$("view-tmp").hidden=view!=="tmp";$("scan").hidden=view!=="scan"&&view!=="heat"&&view!=="news"&&view!=="mkt"&&view!=="cyc"&&view!=="tmp";$("scan").textContent=view==="scan"?"Scanner":"Actualiser";
+  $("view-news").hidden=view!=="news";$("view-res").hidden=view!=="res";$("view-aft").hidden=view!=="aft";$("view-trk").hidden=view!=="trk";$("view-alr").hidden=view!=="alr";$("view-pal").hidden=view!=="pal";$("view-palf").hidden=view!=="palf";$("view-pf").hidden=view!=="pf";$("view-one").hidden=view!=="one";$("view-fund").hidden=view!=="fund";$("view-mkt").hidden=view!=="mkt";$("view-cyc").hidden=view!=="cyc";$("view-earn").hidden=view!=="earn";$("view-sim").hidden=view!=="sim";$("view-cap").hidden=view!=="cap";$("view-tmp").hidden=view!=="tmp";$("scan").hidden=view!=="scan"&&view!=="heat"&&view!=="news"&&view!=="mkt"&&view!=="cyc"&&view!=="tmp";$("scan").textContent=view==="scan"?"Scanner":"Actualiser";
   if(view==="home"){statusLine();renderHome();return}
   if(view==="set"){statusLine();alertStatus();profView();return}
   if(isScan){mode=v;useStore(v);openSym=vueSimple()?null:firstSetup();detSym=null;statusLine();render();
@@ -2964,6 +3131,8 @@ function setView(v){
   else if(view==="aft"){statusLine();renderAft();loadAft()}
   else if(view==="trk"){statusLine();renderTrk();trkUpdate().then(function(){if(view==="trk")renderTrk()})}
   else if(view==="alr"){statusLine();renderAlr();alrLive().then(function(){if(view==="alr")renderAlr()})}
+  else if(view==="pal"){statusLine();renderPal();palPrices().then(function(){if(view==="pal")renderPal();return palCheck()}).then(function(){if(view==="pal")renderPal()})}
+  else if(view==="palf"){statusLine();renderPalF(palFocus);palPrices().then(function(){if(view==="palf")renderPalF(palFocus)})}
   else if(view==="tmp"){statusLine();renderTmp();loadTmp(false)}
   else if(view==="pf"){statusLine();renderPf();loadAllPf()}
   else if(view==="one"){statusLine();renderOne()}
@@ -5554,7 +5723,7 @@ function levelCounts(k){
   var best=null,keys=["l"+k];if(S.alv&&String(S.alv).length>1&&String(S.alv).indexOf(String(k))>=0)keys.push("l"+S.alv);
   keys.forEach(function(m){try{var x=JSON.parse(localStorage.getItem(key(m))||"null");if(x&&x.results&&x.stamp&&(!best||x.stamp>best.stamp))best={stamp:x.stamp,results:m.length>2?x.results.filter(function(r){return r.cap&&lvAt(r.cap)==="l"+k}):x.results}}catch(e){}});
   if(!best)return null;var c={g:0,o:0,r:0};best.results.forEach(function(r){c[colorOf(r)]++});c.stamp=best.stamp;return c}
-var HMI={alr:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',trk:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',trades:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',aft:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+var HMI={pal:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',alr:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',trk:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',trades:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',aft:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   res:'<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',mkt:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',cyc:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20 3v5h-5"/>',
   tmp:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>',news:'<path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>',
   hbtc:'<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-6 6-6 9-1-1-2-2-2-4-1 2-1 4-1 7 0 4 3 7 7 7z"/>',heth:'<path d="M12 2l7 10-7 4-7-4z"/><path d="M5 13.5l7 8.5 7-8.5-7 4z"/>',
@@ -5573,7 +5742,7 @@ function renderHome(){presetSeg();
   $("hm-lv").insertAdjacentHTML("afterbegin",'<button type="button" class="hm-l" data-go="'+GLOBAL+'"><span class="n">∑</span><b>Global</b><small>Levels 1 à 5, tous les trades</small>'
     +(gc?'<span class="hm-c"><i class="kg">'+gc.g+'</i><i class="ko">'+gc.o+'</i><i class="kr">'+gc.r+"</i><em>"+hmd(gc.stamp)+"</em></span>":'<span class="hm-c"><em>pas encore scanné</em></span>')+"</button>");
   var nT=$("tcount").textContent;
-  $("hm-g1").innerHTML=hmTile("trades",nT?'<span class="bd">'+esc(nT)+"</span>":"")+hmTile("trk")+hmTile("aft")+hmTile("res")+hmTile("alr",alrBadge());
+  $("hm-g1").innerHTML=hmTile("trades",nT?'<span class="bd">'+esc(nT)+"</span>":"")+hmTile("pal",palBadge())+hmTile("trk")+hmTile("aft")+hmTile("res")+hmTile("alr",alrBadge());
   $("hm-g2").innerHTML=["mkt","cyc","tmp","news","hbtc","heth"].map(function(v){return hmTile(v)}).join("");
   $("hm-g3").innerHTML=["one","fund","sim","pf","cap","earn"].map(function(v){return hmTile(v)}).join("")+hmTile("set","",true,"alertes, profil, sauvegarde");
   var m=MKT,el=$("hm-mkt");
@@ -5622,7 +5791,7 @@ function bgLogView(){var el=$("a-log");if(!el)return;var L=[];try{L=JSON.parse(l
   el.hidden=!L.length;if(!L.length)return;var open=el.open;
   el.innerHTML="<summary>Derniers contrôles en arrière-plan ("+L.length+")</summary>"+L.map(function(x){return'<div class="fdr"><span><b style="font-family:var(--mono);font-weight:500">'+when(x.t)+"</b> · "+esc(x.m)+(x.x?"<small>"+esc(x.x)+"</small>":"")+"</span></div>"}).join("")+'<div style="height:10px"></div>';el.open=open}
 function applyWatch(){
-  if(NATIVE){try{if(S.alv||S.atr||S.abrut!==false)Android.startWatch(false,!!S.alv,+S.amin||15);else Android.stopWatch()}catch(e){}}
+  if(NATIVE){try{if(S.alv||S.atr||S.abrut!==false||palActive())Android.startWatch(false,!!S.alv,+S.amin||15);else Android.stopWatch()}catch(e){}}
   alertStatus()}
 /* setup alerts: the Top 10 / Top 50 boxes become levels once (nt45): Top 50 on gives levels 1 and 2, Top 10 alone level 1 */
 if(!S.nt45){S.alv=S.a50||!S.nt44?"12":S.a10?"1":"";S.nt43=1;S.nt44=1;S.nt45=1;S.a10=false;S.a50=false;saveSettings();if(!BG)applyWatch()}
@@ -5739,6 +5908,12 @@ window.bgScan=function(t10,t50){
   S=loadSettings();T=loadTrades();
   var start0=function(){S=loadSettings();T=loadTrades();m=S.alv&&lvOf("l"+S.alv)?"l"+S.alv:null;var go=function(b){if(b)bgMore+=(bgMore?" · ":"")+b;bgRun()};brutal(true).then(go,function(){go(null)})},st=false,once=function(){if(st)return;st=true;start0()};setTimeout(once,20000);sySync().then(once,once);
   function bgRun(){
+    var full=0;try{full=+localStorage.getItem("radar-bg-full")||0}catch(e){}
+    palCheck().then(function(ev){var pm=ev&&ev.length?ev.length+" alerte"+(ev.length>1?"s":"")+" de prix":"";if(pm)bgMore+=(bgMore?" · ":"")+pm;
+      /* the 5-minute checks near a threshold read the prices only; the scan keeps its own rhythm */
+      if(palNear&&Date.now()-full<13*6e4)return end("alertes de prix contrôlées (contrôle rapproché, prix à moins de 5 % d'un seuil)");
+      try{localStorage.setItem("radar-bg-full",String(Date.now()))}catch(e){}bgRun2()},function(){bgRun2()})}
+  function bgRun2(){
   protect(function(pmsg){
     if(!m)return end(pmsg);
     if(busy)return end(pmsg+" · scan déjà en cours");
@@ -5916,6 +6091,9 @@ window.openTab=function(v){var p=String(v||"").split("~"),t=p[0],x=p[1]||"";
   if(/^l[1-5]{2,5}$/.test(t)){var lv=lvOf(t);t="l"+lv[0];loadStores();if(x)lv.forEach(function(k){var st=stores["l"+k];if(st&&st.results.some(function(r){return r.sym===x&&r.plan}))t="l"+k})}
   /* 1/12/2026: a ready-trade notification opens its saved card in « Alertes reçues », no new scan (the setup may be gone since) */
   if(t==="alr"){alrFocus=x&&/^[A-Za-z0-9]{1,40}$/.test(x)?x:"";setView("alr");return}
+  /* mémo 4: a price alert opens its action sheet as notified (price and time touched), the portfolio ones the list and its panel */
+  if(t==="palf"&&x&&/^[A-Za-z0-9]{1,40}$/.test(x)){palFocus=x;palEdit="";setView("palf");return}
+  if(t==="pal"){palFilter="plan";setView("pal");return}
   if(!/^(l[1-5]|home|set|trades|news|res|one|fund|pf|earn|sim|cap|hbtc|heth|mkt|cyc|tmp|aft)$/.test(t))return;
   /* the scan that raised the notification was made by the background copy of the page: its results are read again first */
   loadStores();
@@ -5940,7 +6118,7 @@ if(!BG){exInfo().then(function(){if(view==="scan")render()},function(){});
 window.addEventListener("popstate",function(e){if(BG)return;var v=e.state&&e.state.v||decodeURIComponent(location.hash.slice(1)).split("~")[0]||"home";navQuiet=true;try{setView(TITLES[v]?v:"home")}finally{navQuiet=false}});
 if(!BG){var h0=decodeURIComponent(location.hash.slice(1));
   try{history.replaceState({v:"home"},"","#home")}catch(e){}
-  if(/^[a-z0-9]{1,8}(~[A-Za-z0-9]{1,40})?$/.test(h0)&&h0!=="home"&&/^(l[1-5]{1,5}|all|10|50|set|trades|news|res|one|fund|pf|earn|sim|cap|hbtc|heth|mkt|cyc|tmp|aft|alr)(~|$)/.test(h0)){navQuiet=true;setView("home");navQuiet=false;window.openTab(h0)}
+  if(/^[a-z0-9]{1,8}(~[A-Za-z0-9]{1,40})?$/.test(h0)&&h0!=="home"&&/^(l[1-5]{1,5}|all|10|50|set|trades|news|res|one|fund|pf|earn|sim|cap|hbtc|heth|mkt|cyc|tmp|aft|alr|pal|palf)(~|$)/.test(h0)){navQuiet=true;setView("home");navQuiet=false;window.openTab(h0)}
   else{navQuiet=true;setView("home");navQuiet=false}}
 })();
 </script>

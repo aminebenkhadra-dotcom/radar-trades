@@ -28,7 +28,8 @@ final class Relay {
         String path = u.getPath() == null ? "/" : u.getPath();
         if (path.startsWith("/fapi/") || path.startsWith("/futures/data/")) return fetch(BINANCE + u.getEncodedPath(), u);
         if (path.startsWith("/cg/")) return fetch(COINGECKO + u.getEncodedPath().substring(4), u);
-        if (path.startsWith("/bspot/api/v3/ticker/")) return fetch("https://api.binance.com/" + u.getEncodedPath().substring(7), u);
+        // Binance Spot, public: prices, and 1-minute candles for the price alerts (mémo 4, 2/12/2026)
+        if (path.startsWith("/bspot/api/v3/ticker/") || path.equals("/bspot/api/v3/klines")) return fetch("https://api.binance.com/" + u.getEncodedPath().substring(7), u);
         if (path.startsWith("/mexc/api/v3/ticker/")) return fetch("https://api.mexc.com/" + u.getEncodedPath().substring(6), u);
         if (path.startsWith("/news/")) {
             String feed = feed(path.substring(6));
