@@ -6056,7 +6056,7 @@ syView();
 
 /* ---------- backup: the user's own data in one file; the API keys never leave the phone's encrypted store ---------- */
 /* 30/11/2026: the Suivi of the proposed trades (radar-track) too, for a change of phone */
-var BKEYS=["radar-settings","radar-trades","radar-after","radar-live","radar-manual","radar-cost","radar-paper","radar-health","radar-coins","radar-track"];
+var BKEYS=["radar-settings","radar-trades","radar-after","radar-live","radar-manual","radar-cost","radar-paper","radar-health","radar-coins","radar-track","radar-pal","radar-alerts"];
 function backupData(){var d={};BKEYS.forEach(function(k){try{var v=localStorage.getItem(k);if(v!==null)d[k]=v}catch(e){}});
   return JSON.stringify({app:"radar-trades",format:1,version:CORE_VERSION,at:new Date().toISOString(),data:d})}
 function restoreData(txt){

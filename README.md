@@ -600,3 +600,4 @@ aucune clé. Stockage `radar-pal` (dans la sauvegarde avec les autres clés `rad
   reprend après redémarrage comme avant. Relais `/bspot/api/v3/klines`. Notifications en grand (canal de la grande alerte), un appui ouvre
   la fiche action telle que notifiée. Mode test : prix simulé, fin de cycle simulée. Test P30 (mèche PORTAL, TAO P1 puis SL 340 → 339,
   break-even, fin de cycle, mes alertes, retour au plan).
+  Sauvegarde : `radar-pal` (alertes de prix) et `radar-alerts` (alertes reçues) ajoutés au fichier exporté.

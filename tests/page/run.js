@@ -336,7 +336,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     await page.waitForTimeout(1500);
     const back = await page.evaluate(() => JSON.parse(localStorage.getItem("radar-trades") || "[]"));
     const tb = await page.evaluate(() => JSON.parse(localStorage.getItem("radar-track") || "[]"));
-    ok(back.length === 1 && back[0].sym === "SOL" && o.data["radar-track"] && tb.some(x => x.sym === "BKX" && x.p === "ema"), "journal et Suivi des trades proposés dans le fichier et restaurés après import");
+    ok(back.length === 1 && back[0].sym === "SOL" && o.data["radar-track"] && "radar-pal" in o.data && tb.some(x => x.sym === "BKX" && x.p === "ema"), "journal et Suivi des trades proposés dans le fichier et restaurés après import");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors[0] : ""));
     await ctx.close();
   });
