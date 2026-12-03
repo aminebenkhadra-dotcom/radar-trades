@@ -19,7 +19,6 @@ jobs:
           - { id: A, start: "2024-09", end: "2025-10" }
           - { id: B, start: "2025-10", end: "2026-10" }
           - { id: C, start: "2026-10", end: "2026-11" }
-          - { id: D, start: "2026-11", end: "2026-12" }
         v:
           - { id: radar,  o: '"prof":1,"big":1,"reb":7' }
           - { id: radar0, o: '"prof":1,"big":1,"reb":0' }
@@ -49,7 +48,7 @@ jobs:
         with: { path: all, merge-multiple: true }
       - name: Combine and publish
         run: |
-          mkdir -p pub && node tools/backtest/ult42.js all > pub/ult.json && head -c 3000 pub/ult.json
+          mkdir -p pub && node tools/backtest/ult42.js all > pub/ult.json && head -c 3000 pub/ult.json && cp -r all pub/trades
           cd pub && git init -q -b ult-v42
           git config user.name radar-backtest && git config user.email noreply@github.com
           git add -A && git commit -qm "Ultime check" && git push -q -f "$REMOTE" ult-v42

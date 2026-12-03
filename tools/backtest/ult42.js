@@ -21,7 +21,7 @@ function st(a, days) { let w = 0, s = 0, run = 0, worst = 0, pk = 0, dd = 0, mx 
   return { n: a.length, perWeek: +(a.length / (days / 7)).toFixed(1), emptyWeeks: empty, win: a.length ? +(w / a.length * 100).toFixed(1) : 0, tot: +s.toFixed(1), dd: +dd.toFixed(1), streak: worst, maxOpen: mx,
     L: +a.filter(t => t.dir > 0).reduce((x, t) => x + t.r, 0).toFixed(1), S: +a.filter(t => t.dir < 0).reduce((x, t) => x + t.r, 0).toFixed(1), by }; }
 const SP = { A: ["2024-09-01", "2025-10-01"], B: ["2025-10-01", "2026-10-01"], C: ["2026-10-01", "2026-12-01"], D: ["2026-11-01", "2026-12-04"] };
-const COMBOS = [["radar"], ["radar0"], ["emaS"], ["emaL"], ["sr"], ["radar", "emaS"], ["radar", "emaL"], ["radar", "sr"], ["radar", "emaL", "sr"], ["radar0", "emaL"], ["radar", "emaL", "K8"], ["radar", "emaS", "sr"]];
+const COMBOS = [["radar"], ["radar0"], ["emaS"], ["emaL"], ["sr"], ["radar", "emaS"], ["radar", "emaL"], ["radar", "sr"], ["radar", "emaL", "sr"], ["radar0", "emaL"], ["radar", "emaL", "K8"], ["radar", "emaS", "sr"], ["radar", "K8"], ["radar0", "K8"], ["radar0", "emaL", "K8"], ["radar", "K12"], ["radar0", "emaL", "K12"], ["radar", "emaL", "K12"], ["radar0", "emaL", "K20"], ["radar", "K20"]];
 const res = {};
 Object.keys(SP).forEach(P => { const days = (Date.parse(SP[P][1]) - Date.parse(SP[P][0])) / 864e5; res[P] = {};
   COMBOS.forEach(c => { const K = c.filter(x => /^K\d+$/.test(x)).map(x => +x.slice(1))[0] || 0, srcs = c.filter(x => !/^K/.test(x)), lists = srcs.map(s => [s, load(P + "-" + s)]);
