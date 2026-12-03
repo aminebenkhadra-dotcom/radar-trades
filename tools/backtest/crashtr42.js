@@ -33,7 +33,7 @@ function play(sym, rule) { const { h, a } = mk[sym], tr = []; let busy = -1;
   for (let i = 25; i < h.length - 1; i++) { if (i <= busy) continue; const x = ctx.get(h[i].t); if (!x) continue;
     let lo24 = Infinity; for (let j = i - 24; j < i; j++) lo24 = Math.min(lo24, h[j].l); const brk = h[i].c < lo24;
     if (!rule(x, brk)) continue;
-    const e = h[i].c, R = 3 * a[i]; if (!(R > 0)) continue; const sl = e + R, tp = e - 2 * R; let r = null, j;
+    const e = h[i].c, R = 3 * a[i]; if (!(R > e * 0.002) || !(R < e * 0.5)) continue; const sl = e + R, tp = e - 2 * R; let r = null, j;
     for (j = i + 1; j < Math.min(h.length, i + 49); j++) { if (h[j].h >= sl) { r = -(Math.max(h[j].o, sl) - e) / R; break } if (h[j].l <= tp) { r = 2; break } }
     if (r === null) { j = Math.min(h.length - 1, i + 48); r = (e - h[j].c) / R }
     r -= FEE * e / R; tr.push({ t: h[i].t, x: h[j].t, sym, r }); busy = j; }
