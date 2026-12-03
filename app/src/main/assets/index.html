@@ -1314,7 +1314,7 @@ function judge(r,opt){
     if(isFinite(r.rs24)&&r.rs24*dir>0)add(G.mkt,"ok",3,function(){return(L?"Plus forte":"Plus faible")+" que Bitcoin sur 24 h ("+sgn(r.rs24*dir,1)+" points) (Nico)"})}
   /* memo 3: « Milieu de range — pas d'avantage », an orange label and a small score cut, never a block */
   if(opt.midTag&&r.midR)add(G.zone,"mid",-4,function(){return"Milieu de range, pas d'avantage : prix à "+fr(r.midR.pos*100,0)+" % entre le plus bas ("+px(r.midR.lo)+") et le plus haut ("+px(r.midR.hi)+") des 48 dernières heures, moyennes 1H à plat"});
-  if(opt.prof){var pw=L?f.rng24!==null&&f.rng24>1.3:f.btcSh!==null&&f.btcSh>=0&&f.btcSh<1;r.prof=pw?1:0;
+  if(opt.prof){var pw=L?f.rng24!==null&&f.rng24>1.3:f.btcSh!==null&&f.btcSh>=0&&f.btcSh<(opt.profS||1)*(opt.profSV&&f.rng24>1?f.rng24:1);r.prof=pw?1:0;
     if(pw)add(G.mkt,"ok",0,function(){return L?"Profil gagnant : marché agité (amplitude 24 h à "+fr(f.rng24*100,0)+" % de la normale), le seul où les longs ont gagné sur deux ans":"Profil gagnant : Bitcoin "+sgn(-f.btcSh,1)+" % sur 4 h, le cas où les shorts ont le mieux gagné sur deux ans"});
     else blk.push({k:"prof",sev:"watch",t:L?"Profil sans avantage : sur deux ans, les longs n'ont gagné que dans un marché agité (amplitude 24 h au-dessus de 130 % de la normale)"+(f.rng24!==null?" ; ici "+fr(f.rng24*100,0)+" %":""):"Profil sans avantage : sur deux ans, les shorts ont gagné quand Bitcoin baissait de 0 à 1 % sur 4 h"+(f.btcSh!==null?" ; ici "+sgn(-f.btcSh,1)+" %":"")})}
   var list=[G.trend,G.mkt,G.zone,G.trig,G.mom,G.risk],sc=0,miss=0;
