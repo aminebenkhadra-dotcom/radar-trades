@@ -619,3 +619,7 @@ aucune clé. Stockage `radar-pal` (dans la sauvegarde avec les autres clés `rad
 - **Alerte « Risque de chute élevé »** (étude du 3/12, après la chute de −14 %) : quand la foule est très longue sur Bitcoin (ratio long/short des comptes dans ses 10 % les plus hauts des 3 dernières semaines). Sur 2024-25, 2025-26 et oct.-nov. 2026, une chute de 5 % en 24 h était 1,5 à 2,5 fois plus fréquente. Une notification, puis une ligne rouge sur l'accueil. Ce n'est pas un trade : aucun short pris dessus n'a gagné sur les deux années. Réglages › Alertes pour la couper.
 - **« Longs foule short », dans le Suivi seulement** : long quand la foule est très short, Bitcoin au-dessus de sa moyenne 20 jours et la crypto qui casse son plus haut des 24 h ; stop 3 ATR 1H, TP 2 R, sortie après 48 h. Rejeu : +67 R (2024-25), +14 R (2025-26). Jamais en « Prêt » : on le regarde sur les vrais prix d'abord.
 - Rien de fiable n'annonce les hausses sur les deux années (étude dans le projet).
+
+## Correctif du 3/12/2026 (3) : Après sortie
+
+- Une position ouverte et fermée entre deux contrôles en arrière-plan (KAS, BNB, HYPE le 3/12, contrôle toutes les 30 min) n'était jamais vue ouverte, donc n'arrivait pas dans « Après sortie ». Chaque sortie enregistrée par Binance (résultat réalisé, comme dans Résultats) y arrive maintenant aussi : sens, quantité et prix de sortie lus sur ses ordres de clôture, entrée déduite du résultat. Lu à l'ouverture de la page et à chaque contrôle en arrière-plan (10 min au plus souvent), sur les 6 derniers jours.

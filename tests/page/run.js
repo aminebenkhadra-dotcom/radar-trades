@@ -1059,6 +1059,27 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     await ctx.close();
   });
 
+  await test("P32", "Après sortie : une position fermée entre deux contrôles (jamais vue ouverte) arrive quand même, depuis l'historique Binance", async ok => {
+    const { ctx, page, errors } = await open(browser, {});
+    await waitScan(page);
+    const r = await page.evaluate(async () => { const M = window.__M, now = Date.now(), t = now - 4 * 36e5; M.keys.binance = 1;
+      /* a short on SOL closed at 150 (2 fills), entry 145.5: realised −45 on 10 SOL */
+      M.inc.REALIZED_PNL = [{ symbol: "SOLUSDT", income: "-30", asset: "USDT", time: t - 6e4, tradeId: 1 }, { symbol: "SOLUSDT", income: "-15", asset: "USDT", time: t, tradeId: 2 }];
+      M.fills = [{ symbol: "SOLUSDT", side: "BUY", qty: "6", price: "150", realizedPnl: "-27", time: t - 6e4 }, { symbol: "SOLUSDT", side: "BUY", qty: "4", price: "150", realizedPnl: "-18", time: t },
+        { symbol: "SOLUSDT", side: "SELL", qty: "10", price: "145.5", realizedPnl: "0", time: t - 5 * 36e5 }];
+      localStorage.removeItem("radar-aft-scan"); localStorage.removeItem("radar-after");
+      const n = await window.radarAft.scan(); const a = JSON.parse(localStorage.getItem("radar-after") || "[]");
+      localStorage.removeItem("radar-aft-scan"); const n2 = await window.radarAft.scan();
+      return { n, n2, a: a.map(x => [x.full, x.dir, x.qty, x.exit, +x.entry.toFixed(2), x.tc === t]) }; });
+    ok(r.n === 1 && r.a.length === 1 && JSON.stringify(r.a[0]) === JSON.stringify(["SOLUSDT", -1, 10, 150, 145.5, true]), "short SOL fermé à 150 $ : ajouté avec sens, quantité, sortie et entrée (" + JSON.stringify(r.a) + ")");
+    ok(r.n2 === 0, "pas ajouté deux fois");
+    await nav(page, "aft");
+    await page.waitForFunction(() => document.querySelectorAll("#view-aft .af").length === 1, null, { timeout: 20000 });
+    ok(true, "carte affichée dans Après sortie");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
   await test("P17", "Mise à jour du 17/11 : Levels, heure de la reco, périodes, cycle, temporalité, exposition, après sortie, actus, capital", async ok => {
     const L = last("ETHUSDT"), A = last("SOLUSDT");
     const tr = [{ id: "x1", sym: "ETH", full: "ETHUSDT", dir: 1, entry: L, qty: 1, sl: L * 0.98, tp: L * 1.04, t: NOW - 36e5 }, { id: "x2", sym: "SOL", full: "SOLUSDT", dir: -1, entry: A, qty: 10, sl: A * 1.02, tp: A * 0.95, t: NOW - 36e5 }];

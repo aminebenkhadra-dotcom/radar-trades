@@ -3819,10 +3819,26 @@ function aftStep(a){
     var w=afterWalk(a,p.map(function(k){return{t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}}),now);
     a.out=w.out;a.hi=w.hi;a.lo=w.lo;a.last=w.last;a.at=w.at;a.chk=now},function(){})}
 function loadAft(){
-  if(aftBusy)return;AF=aftLoad();if(!AF.length){renderAft();return}
+  if(aftBusy)return;aftScan().then(function(n){if(n&&view==="aft"){AF=aftLoad();renderAft();loadAft()}});AF=aftLoad();if(!AF.length){renderAft();return}
   aftBusy=true;var L=AF.slice(),i=0;
   (function next(){var a=L[i++];if(!a){aftBusy=false;aftSave();if(view==="aft")renderAft();return}
     aftExit(a).then(function(){return aftStep(a)}).then(next,next)})()}
+/* 3/12/2026 (« les trades après sortie ne sont plus suivis »): KAS, BNB and HYPE opened and closed between two background checks were
+   never seen open, so they never reached this list. Every exit Binance records (realised result, as in Résultats) now comes here too:
+   direction, quantity and exit price from its closing fills, entry from the realised result. At most every 10 minutes, last 6 days */
+function aftCatch(exits){if(!hasBn())return Promise.resolve(0);var now=Date.now(),seen={},n=0;try{seen=JSON.parse(localStorage.getItem("radar-aft-seen")||"{}")||{}}catch(e){}
+  var todo=(exits||[]).filter(function(e){if(!e||!/USDT$/.test(e.full||"")||!(e.t>now-6*864e5))return false;var k=e.full+"@"+e.t;if(seen[k])return false;
+    AF=aftLoad();return!AF.some(function(x){return x.full===e.full&&Math.abs(x.tc-e.t)<2*36e5})}).slice(0,12);
+  return todo.reduce(function(p,e){return p.then(function(){
+    return xapi("binance","utr:"+e.full+":"+Math.floor(e.t-11*6e4)+":"+Math.floor(e.t+6e4)).then(function(rows){
+      var q=0,c=0,pn=0,sell=0,buy=0;(Array.isArray(rows)?rows:[]).forEach(function(f){var r=+f.realizedPnl;if(!r)return;var fq=+f.qty;q+=fq;c+=fq*(+f.price);pn+=r;if(f.side==="SELL")sell+=fq;else buy+=fq});
+      seen[e.full+"@"+e.t]=now;if(!(q>0))return;var dir=sell>=buy?1:-1,ex=c/q,en=ex-pn/(q*dir);
+      aftAdd({sym:e.sym,full:e.full,dir:dir,entry:en>0?+en.toPrecision(8):0,qty:q,sl:0,tp:0,r0:0,t0:e.t,tc:e.t,exit:+ex.toPrecision(8),approx:false,src:"binance"});n++},function(){})})},Promise.resolve())
+    .then(function(){var o={};Object.keys(seen).forEach(function(k){if(now-seen[k]<8*864e5)o[k]=seen[k]});try{localStorage.setItem("radar-aft-seen",JSON.stringify(o))}catch(e){}return n})}
+function aftScan(){if(!hasBn())return Promise.resolve(0);var at=0;try{at=+localStorage.getItem("radar-aft-scan")||0}catch(e){}if(Date.now()-at<10*6e4)return Promise.resolve(0);
+  try{localStorage.setItem("radar-aft-scan",String(Date.now()))}catch(e){}var now=Date.now();
+  return incomeRange("REALIZED_PNL",now-6*864e5,now).then(function(r){return aftCatch(incomeNet({pnl:r.rows,fee:[],fund:[]},null,0).exits)}).catch(function(){return 0})}
+window.radarAft={scan:aftScan,catch:aftCatch};
 setInterval(function(){if(view==="aft"&&!document.hidden)loadAft()},60000);
 var AFV={good:"Bonne décision",early:"Sortie trop tôt",flat:"Égalité"};
 function aftCard(a){
@@ -5996,6 +6012,7 @@ function protect(cb){
     try{if(typeof Android.protect==="function")Android.protect(title,text,tag,tab);else Android.notify(title,text,tag,tab)}catch(e){}}
   (bn?Promise.all([liveFetch(true).then(function(L){return liveIncome().then(function(){return L})}),daySync()]).then(function(a){return a[0]},function(){return null}):Promise.resolve(null)).then(function(L){
     if(L){nl=L.length;LV.list=L;LV.at=Date.now();LV.stale=false}else if(bn)LV.stale=true;
+    if(bn)try{aftScan()}catch(e){}
     if(!S.atr)return next();
     if(!L&&bn){if(!prev.pread||Date.now()-prev.pread>6*36e5){prev.pread=Date.now();note("Positions Binance non lues","La lecture de tes positions a échoué : leurs protections n'ont pas pu être vérifiées. Contrôle-les sur Binance.","pread")}}
     if(L){
