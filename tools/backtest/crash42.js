@@ -26,8 +26,9 @@ const rvs = []; for (let i = 0; i < n; i++) rvs.push(rv(i));
 /* hour i: everything known at its close; the target looks at hours i+1 .. i+24 */
 const rows = [];
 for (let i = 24 * 31; i < n - 24; i++) {
-  const t = bh[i].t, c = cl[i]; let lo = Infinity; for (let j = i + 1; j <= i + 24; j++) lo = Math.min(lo, bh[j].l);
-  const dd = lo / c - 1, f = {};
+  const t = bh[i].t, c = cl[i]; let lo = Infinity, hi = 0; for (let j = i + 1; j <= i + 24; j++) { lo = Math.min(lo, bh[j].l); hi = Math.max(hi, bh[j].h) }
+  /* env SIDE=up: the same study for the rises (a rise of 5 % counts as dd −5 %) */
+  const dd = process.env.SIDE === "up" ? -(hi / c - 1) : lo / c - 1, f = {};
   f.ret24 = c / cl[i - 24] - 1; f.ret72 = c / cl[i - 72] - 1; f.ret7d = c / cl[i - 168] - 1;
   let lo7 = Infinity, hi7 = 0; for (let j = i - 168; j <= i; j++) { lo7 = Math.min(lo7, bh[j].l); hi7 = Math.max(hi7, bh[j].h) } f.offLow7 = c / lo7 - 1; f.offHigh7 = c / hi7 - 1;
   const past = rvs.slice(i - 720, i).filter(v => v !== null); f.volRatio = rvs[i] && past.length ? rvs[i] / med(past) : null;

@@ -29,6 +29,8 @@ jobs:
         run: |
           mkdir -p out && node --max-old-space-size=6000 tools/backtest/crash42.js data > out/${{ matrix.period.id }}.json && head -c 1500 out/${{ matrix.period.id }}.json
           node --max-old-space-size=6000 tools/backtest/crashtr42.js data > out/${{ matrix.period.id }}-tr.json && head -c 1500 out/${{ matrix.period.id }}-tr.json
+          SIDE=up node --max-old-space-size=6000 tools/backtest/crash42.js data > out/${{ matrix.period.id }}-up.json
+          SIDE=up node --max-old-space-size=6000 tools/backtest/crashtr42.js data > out/${{ matrix.period.id }}-up-tr.json && head -c 800 out/${{ matrix.period.id }}-up-tr.json
       - uses: actions/upload-artifact@v4
         with: { name: "c-${{ matrix.period.id }}", path: out }
   gather:
