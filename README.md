@@ -601,3 +601,15 @@ aucune clé. Stockage `radar-pal` (dans la sauvegarde avec les autres clés `rad
   la fiche action telle que notifiée. Mode test : prix simulé, fin de cycle simulée. Test P30 (mèche PORTAL, TAO P1 puis SL 340 → 339,
   break-even, fin de cycle, mes alertes, retour au plan).
   Sauvegarde : `radar-pal` (alertes de prix) et `radar-alerts` (alertes reçues) ajoutés au fichier exporté.
+
+## Mise à jour du 3/12/2026 : plan de sortie ligne par ligne (mémo 5) et % qui reste
+
+- **150 alertes, une par ligne du fichier Excel** (séance 6 du comité) : numéro de ligne, date et prix d'achat, quantité, palier, prix de vente. Groupe « Plan de sortie 02/12/2026 (séance 6) ». Ventes si tous les prix sont atteints : 52 842 $.
+- **Tout est visible** : une carte par crypto, avec le prix du jour et, pour chaque prix de vente, ses lignes, la quantité, « encore +x % » et une barre. Les cryptos les plus proches d'abord.
+- **Panneau** : % de l'objectif de 47 554 $ avec une barre (déjà encaissé + valeur du jour), lignes atteintes sur 150.
+- **Une notification par crypto** : « TAO a atteint 456 $ : pose un SL sur les lignes 3, 4, 5, 6, 7 et 10 (5 TAO) et laisse courir. » Plusieurs prix touchés d'un coup sont listés dans la même notification. « SL TAO ligne 3 touché : vérifie que la vente est passée. »
+- **Fiche d'une crypto** : ses lignes par prix de vente, avec le gain (prix de vente − prix d'achat) × quantité. « SL posé », « Vendu », « Réarmer », pause et nouveau prix s'appliquent aux lignes cochées (une seule, un prix, ou toutes).
+- **Fin de cycle** : liste des lignes au-dessus de leur prix d'achat au prix du jour.
+- **Mise à jour sans perte** : l'état des paliers du build 103 (atteint, protégé avec son SL, vendu, en pause) passe à leurs lignes ; « Mes alertes » et « Déjà encaissé » sont gardés.
+- **Prix du jour** : lus sur Binance Spot, puis Binance Futures pour ce qui manque ; s'ils ne sont pas lus, l'appli le dit avec « Réessayer ».
+- « Alertes reçues » montre en haut les alertes de prix en attente et la plus proche.
