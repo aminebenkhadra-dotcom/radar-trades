@@ -613,3 +613,9 @@ aucune clé. Stockage `radar-pal` (dans la sauvegarde avec les autres clés `rad
 - **Mise à jour sans perte** : l'état des paliers du build 103 (atteint, protégé avec son SL, vendu, en pause) passe à leurs lignes ; « Mes alertes » et « Déjà encaissé » sont gardés.
 - **Prix du jour** : lus sur Binance Spot, puis Binance Futures pour ce qui manque ; s'ils ne sont pas lus, l'appli le dit avec « Réessayer ».
 - « Alertes reçues » montre en haut les alertes de prix en attente et la plus proche.
+
+## Mise à jour du 3/12/2026 (2) : risque de chute et test des longs « foule short »
+
+- **Alerte « Risque de chute élevé »** (étude du 3/12, après la chute de −14 %) : quand la foule est très longue sur Bitcoin (ratio long/short des comptes dans ses 10 % les plus hauts des 3 dernières semaines). Sur 2024-25, 2025-26 et oct.-nov. 2026, une chute de 5 % en 24 h était 1,5 à 2,5 fois plus fréquente. Une notification, puis une ligne rouge sur l'accueil. Ce n'est pas un trade : aucun short pris dessus n'a gagné sur les deux années. Réglages › Alertes pour la couper.
+- **« Longs foule short », dans le Suivi seulement** : long quand la foule est très short, Bitcoin au-dessus de sa moyenne 20 jours et la crypto qui casse son plus haut des 24 h ; stop 3 ATR 1H, TP 2 R, sortie après 48 h. Rejeu : +67 R (2024-25), +14 R (2025-26). Jamais en « Prêt » : on le regarde sur les vrais prix d'abord.
+- Rien de fiable n'annonce les hausses sur les deux années (étude dans le projet).

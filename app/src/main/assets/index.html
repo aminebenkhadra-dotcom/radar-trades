@@ -423,7 +423,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
 #view-home{display:flex;flex-direction:column;gap:18px}
 #view-home[hidden]{display:none!important}
 .hm-mkt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--ink);cursor:pointer}
-.hm-mkt b.up{color:var(--good)} .hm-mkt b.dn{color:var(--bad)} .hm-mkt small{font-size:12.5px;color:var(--accent);font-weight:600}
+.hm-mkt .risk{color:var(--bad);font-weight:600}.hm-mkt b.up{color:var(--good)} .hm-mkt b.dn{color:var(--bad)} .hm-mkt small{font-size:12.5px;color:var(--accent);font-weight:600}
 .hm-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 8px}
 .hm-h h2{margin:0;font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-family:var(--body);font-weight:600}
 .sleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;font-size:12.5px;color:var(--muted)}
@@ -657,6 +657,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
         <div class="filters" id="a-lv"><label class="chk"><input type="checkbox" data-alv="1"> Level 1</label><label class="chk"><input type="checkbox" data-alv="2"> Level 2</label><label class="chk"><input type="checkbox" data-alv="3"> Level 3</label><label class="chk"><input type="checkbox" data-alv="4"> Level 4</label><label class="chk"><input type="checkbox" data-alv="5"> Level 5</label></div>
         <div class="sub">Level 1 : 30 premières capitalisations · Level 2 : 31 à 60 · Level 3 : 61 à 200 · Level 4 : 201 à 400 · Level 5 : 401 à 1000. Plus il y a de Levels cochés, plus chaque contrôle est long.</div></div>
       <label class="wide chk"><input type="checkbox" id="a-tr"> M'alerter quand je dois sortir d'un trade, quand je peux passer mon stop au break-even, viser plus haut que mon TP ou le réduire, déplacer mon stop pour sécuriser mes gains, ou quand une liquidation est proche (trades suivis et positions Binance)</label>
+      <label class="wide chk"><input type="checkbox" id="a-fl"> M'alerter quand le risque de chute de Bitcoin est élevé (la foule est très longue) : pas un trade, le moment d'éviter les longs et de serrer ses stops</label>
       <label class="wide chk"><input type="checkbox" id="a-br"> M'alerter quand Bitcoin fait un mouvement brutal (2,5 % en 15 minutes avec un gros volume, ou 4 % en 1 heure) : ce n'est pas un trade, juste le moment de regarder le marché</label>
       <label class="wide">Contrôle toutes les<select id="a-min"><option value="15">15 minutes (conseillé)</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select></label>
       <div class="wide sub" id="a-st"></div>
@@ -733,7 +734,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
 (function(){
 "use strict";
 var NONCRYPTO="USDC,BTCDOM,PAXG,XAUT,XAU,XAG,XPT,XPD,CL,BZ,NATGAS,COPPER,USDBRL,AAPL,MSFT,NVDA,TSLA,AMZN,GOOGL,META,AMD,INTC,NFLX,COIN,MSTR,PLTR,HOOD,AVGO,TSM,ASML,ORCL,CRM,ADBE,IBM,CSCO,QCOM,MU,UBER,BABA,PDD,JPM,GS,WMT,COST,MCD,KO,NKE,DIS,XOM,LLY,MRK,UNH,MRNA,NVO,GME,AMC,RIVN,SOFI,PYPL,SHOP,SNOW,CRWD,PANW,NET,DDOG,MDB,ZS,ARM,SMCI,DELL,HPE,WDC,SNDK,MRVL,LRCX,AMAT,KLAC,TXN,RDDT,RKLB,IONQ,MARA,CRCL,CRWV,SPY,QQQ,IWM,SMH,SOXL,SOXS,TQQQ,SQQQ,TSLL,NVDL,UVXY,TMF,TBT,GDX,XLE,XBI,EWY,EWJ,EWT,EWZ,BRKB,OPENAI,ANTHROPIC,SPCX,SAMSUNG,SKHYNIX,TENCENT,MEITUAN,HYUNDAI,SONY,NAVER";
-var DEF={preset:"radar",levAuto:true,trkTab:"",trkFrom:0,trkFromP:{},nt43:0,nt44:0,nt45:0,nt46:0,abrut:true,alv:"12",exlv:2,side:"both",acsync:true,account:1000,bmode:"pct",risk:2,budget:20,lev:5,mtype:"isolated",margin:25,totrisk:6,dayloss:6,minvol:20,fee:0.05,slip:0.02,mmr:1,exclude:"",a10:false,a50:false,amin:15,atr:false,strict:2,minrr:1.5,slk:0.5,feecap:8,tmode:"signal",profOk:false,profAt:0};
+var DEF={preset:"radar",levAuto:true,trkTab:"",trkFrom:0,trkFromP:{},nt43:0,nt44:0,nt45:0,nt46:0,abrut:true,afoule:true,alv:"12",exlv:2,side:"both",acsync:true,account:1000,bmode:"pct",risk:2,budget:20,lev:5,mtype:"isolated",margin:25,totrisk:6,dayloss:6,minvol:20,fee:0.05,slip:0.02,mmr:1,exclude:"",a10:false,a50:false,amin:15,atr:false,strict:2,minrr:1.5,slk:0.5,feecap:8,tmode:"signal",profOk:false,profAt:0};
 var MAXDEEP=60;
 /* scanner levels, by market capitalisation rank (CoinGecko). A background run may watch several: "l12" is levels 1 and 2 */
 var LEVELS={1:[1,30],2:[31,60],3:[61,200],4:[201,400],5:[401,1000]};
@@ -2267,6 +2268,7 @@ var PRESETS=[["radar","Radar","Règles actuelles de l'appli avec la pause rebond
   ["avant","Avant les mémos","Règles du 23/11 : « Prêt » seulement pour les profils gagnants · rejeu sur deux ans : +160 R",1],
   ["ema","EMA","Pullback EMA20 en journalier : la mèche touche l'EMA20 et la clôture reste dessous, EMA20 sous EMA50, hors du milieu du range · short, stop 1,5 ATR, TP 2 R · rejeu : +124 R (2024-25), −1 R (2025-26), +42 R (oct.-nov. 2026)",1],
   ["nico","Nico","Points des mémos Nico · rejeu sur deux ans : −329 R · dans le Suivi seulement",0],
+  ["foule","Longs foule short","Test du 3/12/2026, dans le Suivi seulement : long quand la foule est très short sur Bitcoin (ratio long/short dans ses 10 % les plus bas), Bitcoin au-dessus de sa moyenne 20 jours et la crypto qui casse son plus haut des 24 h · stop 3 ATR 1H, TP 2 R, sortie après 48 h · rejeu : +67 R (2024-25), +14 R (2025-26)",0],
   ["sr","RSI · Volume","Rebond ou rejet sur un niveau 4H, RSI extrême, volume fort, longs et shorts · rejeu : −327 R (2024-25), −64 R (2025-26), +9 R (oct.-nov. 2026)",1]];
 /* two-year replay of 26/11/2026 (presets.yml, 60 markets, fees included): radar +27.8 R (2024-25) and +137.3 R (2025-26), avant +27.7 and
    +132.6, nico −162.6 and −166.2 (its range mode alone −128.8 and −199.7), RSI · Volume −327.1 and −63.7 (thresholds 35 and volume 1.2 lost
@@ -2297,6 +2299,9 @@ function presetSetup(b,s,kind){var r=Object.assign({},b),p=s.plan,a4=s.a4||b.a||
     g("entry","Entrée",r.st==="ready"?"ok":"mid",r.st==="ready"?"près de la clôture":"prix parti",r.st==="ready"?"Prix encore à moins de 0,3 ATR de la clôture d'hier":"Le prix s'est éloigné de plus de 0,3 ATR de la clôture d'hier : entrée moins bonne"),
     g("sl","Stop","ok","1,5 ATR","Stop à 1,5 ATR journalier ("+px(p.sl)+"), sortie au plus tard après 20 jours"),
     g("tp","Objectif","ok","2 R","TP à 2 fois le risque ("+px(p.tp1)+")")];
+  else if(kind==="foule")r.gates=[g("crowd","Foule short","ok","ratio "+fr(FOULE.ls,2),"Ratio long/short des comptes sur Bitcoin à "+fr(FOULE.ls,2)+" : dans les 10 % les plus bas de ses 3 dernières semaines"),
+    g("btc","Bitcoin","ok","au-dessus de l'EMA20 1J","Bitcoin au-dessus de sa moyenne 20 jours"),g("brk","Cassure","ok","plus haut 24 h cassé","La dernière bougie 1H a clôturé au-dessus du plus haut des 24 heures précédentes"),
+    g("sl","Stop","ok","3 ATR 1H","Stop à 3 ATR 1H sous l'entrée"),g("tp","Objectif","ok","2 R","TP à 2 fois le risque, sortie au plus tard après 48 h"),g("test","Test","mid","Suivi seulement","Règle en test : jouée dans le Suivi, jamais proposée en « Prêt »")];
   else r.gates=[g("mkt","Marché sans tendance","ok","ADX 4H sous 20","ADX 4H sous 20 : marché en range, mode de Nico"),g("va","Zone de valeur","ok",L?"bas de zone":"haut de zone",(L?"Achat près du bas":"Vente près du haut")+" de la zone de valeur 4H (les 120 dernières bougies)"),
     g("rej","Rejet","ok","bougie 1H revenue","La dernière bougie 1H est sortie de la zone puis y est revenue"),g("tp","Objectif","ok","point de contrôle","TP au prix le plus échangé de la zone (point de contrôle)"),
     g("rr","R:R",p.rr>=1.5?"ok":"mid","R:R "+fr(p.rr,1),"Gain prévu "+fr(p.rr,1)+" fois le risque"),g("trend","Tendance",ag,ag==="ok"?"dans le sens du 1J":"neutre ou contre","Tendance 1J : "+(b.bd>0?"haussière":b.bd<0?"baissière":"neutre"))];
@@ -2309,6 +2314,7 @@ function noneView(b,t){var r=Object.assign({},b);r.base=b;r.plan=null;r.st="none
 function presetList(list,p){p=p||preset();var out=list.map(function(x){var b=x.base||x;
     if(p==="sr")return b.srs?presetSetup(b,b.srs,"sr"):noneView(b,"Pas de rebond ni de rejet sur un niveau 4H avec RSI extrême");
     if(p==="ema")return b.emas?presetSetup(b,b.emas,"ema"):noneView(b,"Pas de pullback sur l'EMA20 journalière hier");
+    if(p==="foule"){var fs=fouleSetup(b);return fs?presetSetup(b,fs,"foule"):noneView(b,"Pas de long foule short (foule pas assez short, Bitcoin sous sa moyenne 20 jours ou pas de cassure)")}
     if(p==="nico"&&b.rngs&&(!b.plan||b.dist>0.5))return presetSetup(b,b.rngs,"rng");
     if(p==="nico"&&b.plan&&b.h1t)b.inv=lastSwing(b.h1t,b.dir,3);
     return b});
@@ -2318,11 +2324,12 @@ function presetReady(bases,p){var out=[],O=opts(p);O.quiet=true;
   bases.forEach(function(b){
     if(p==="sr"){if(b.srs&&b.srs.st==="ready")out.push(presetSetup(b,b.srs,"sr"));return}
     if(p==="ema"){if(b.emas&&b.emas.st==="ready")out.push(presetSetup(b,b.emas,"ema"));return}
+    if(p==="foule"){var fs=fouleSetup(b);if(fs)out.push(presetSetup(b,fs,"foule"));return}
     if(p==="nico"&&b.rngs&&(!b.plan||b.dist>0.5)){out.push(presetSetup(b,b.rngs,"rng"));return}
     if(!b.plan||!b.z)return;var c=Object.assign({},b);judge(c,O);c.ste=c.st;c.pr=p;finalize(c);if(c.st==="ready")out.push(c)});
   return out}
 /* every réglage played in the Suivi: when each setup turned ready for that réglage, then a line per new trade */
-function trkAll(list){var now=Date.now(),M={},bases=[];try{M=JSON.parse(localStorage.getItem("radar-seen-p")||"{}")||{}}catch(e){}
+function trkAll(list){var now=Date.now(),M={},bases=[];if(!FOULE||now-FOULE.at>20*6e4)fouleRead();try{M=JSON.parse(localStorage.getItem("radar-seen-p")||"{}")||{}}catch(e){}
   list.forEach(function(x){var b=x.base||x;if(bases.indexOf(b)<0)bases.push(b)});
   PRESETS.forEach(function(P){var p=P[0],rd=presetReady(bases,p);
     rd.forEach(function(r){var k=p+r.sym+(r.dir>0?"L":"S"),o=M[k];if(!o||now-o.l>2*36e5)o={t:now};o.l=now;M[k]=o;r.rdy=o.t;r.pr=p;
@@ -2339,7 +2346,7 @@ function presetSeg(){[].forEach.call(document.querySelectorAll(".pseg [data-pres
   [].forEach.call(document.querySelectorAll(".pdesc"),function(el){var x=PRESETS.filter(function(y){return y[0]===preset()})[0];el.textContent=x?x[2]:""})}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".pseg [data-preset]");if(b)setPreset(b.dataset.preset)});
 window.radarMemo3={mid:midRange,chip:confChip,judge:judge,state:confState};
-window.radarPreset={alt:presetSetup,card:function(r){return card(r,1,true)},list:presetList,ready:presetReady,opts:opts,set:setPreset,get:preset,results:function(){return results}};
+window.radarPreset={presets:PRESETS,alt:presetSetup,card:function(r){return card(r,1,true)},list:presetList,ready:presetReady,opts:opts,set:setPreset,get:preset,results:function(){return results}};
 
 /* price and quantity steps of each contract, so the plan can be typed into Binance as it is */
 var EXI={},exiP=null,btcC=null;
@@ -3272,7 +3279,7 @@ function setView(v){
   [].forEach.call(document.querySelectorAll(".tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.v===v)});
   $("view-scan").hidden=view!=="scan";$("view-trades").hidden=view!=="trades";$("view-heat").hidden=view!=="heat";
   $("view-news").hidden=view!=="news";$("view-res").hidden=view!=="res";$("view-aft").hidden=view!=="aft";$("view-trk").hidden=view!=="trk";$("view-alr").hidden=view!=="alr";$("view-pal").hidden=view!=="pal";$("view-palf").hidden=view!=="palf";$("view-pf").hidden=view!=="pf";$("view-one").hidden=view!=="one";$("view-fund").hidden=view!=="fund";$("view-mkt").hidden=view!=="mkt";$("view-cyc").hidden=view!=="cyc";$("view-earn").hidden=view!=="earn";$("view-sim").hidden=view!=="sim";$("view-cap").hidden=view!=="cap";$("view-tmp").hidden=view!=="tmp";$("scan").hidden=view!=="scan"&&view!=="heat"&&view!=="news"&&view!=="mkt"&&view!=="cyc"&&view!=="tmp";$("scan").textContent=view==="scan"?"Scanner":"Actualiser";
-  if(view==="home"){statusLine();renderHome();return}
+  if(view==="home"){statusLine();renderHome();if(!FOULE||Date.now()-FOULE.at>20*6e4)fouleRead().then(function(){if(view==="home")renderHome()});return}
   if(view==="set"){statusLine();alertStatus();profView();return}
   if(isScan){mode=v;useStore(v);openSym=vueSimple()?null:firstSetup();detSym=null;statusLine();render();
     if(!busy&&(!live||Date.now()-stamp>15*60e3)&&!focusHas())scan(v)}
@@ -3859,7 +3866,7 @@ function trkAdd(list,p){p=p||"radar";var a=null,ch=false;
     var e=isFinite(r.price)&&(r.price-r.plan.sl)*r.dir>0&&(r.plan.tp1-r.price)*r.dir>0?r.price:r.plan.entry;
     /* réglage Nico: half size before an announcement or outside the top 20, exit at the 1H trend inversion (trend trades) */
     var half=p==="nico"&&nicoHalf(r),b=trkBudget(r);if(half&&!r.half)b=+(b/2).toFixed(2);
-    a.push({id:id,p:p,sym:r.sym,full:r.full,dir:r.dir,t:r.rdy,e:e,sl:r.plan.sl,tp:r.plan.tp1,cap:r.cap||0,b:b,half:half?1:0,inv:p==="nico"&&r.kind!=="rng"?1:0,kind:r.kind||"",res:null});ch=true});
+    a.push({id:id,p:p,sym:r.sym,full:r.full,dir:r.dir,t:r.rdy,e:e,sl:r.plan.sl,tp:r.plan.tp1,cap:r.cap||0,b:b,half:half?1:0,inv:p==="nico"&&r.kind!=="rng"?1:0,kind:r.kind||"",maxH:p==="foule"?48:0,res:null});ch=true});
   if(ch)trkSave(a)}
 /* risk budget in USDT of a trade (25/11/2026): the one the app sized it with, else the account and risk of Réglages */
 function trkBudget(r){if(r&&r.sz&&r.sz.budget>0)return+r.sz.budget.toFixed(2);try{var A=acctState(),b=A.bmode==="usdt"?+A.budget||0:(+A.capital||0)*(+A.risk||0)/100;return b>0?+b.toFixed(2):0}catch(e){return 0}}
@@ -3871,6 +3878,8 @@ function trkMoney(v,sg){return(sg&&v>0?"+":v<0?"−":"")+Math.abs(v).toLocaleStr
 function trkPlay(x,k,k1){var R=Math.abs(x.e-x.sl),cost=((+S.fee||0.05)*2+(+S.slip||0.02))/100*x.e/R,d=x.dir;if(!(R>0))return null;
   /* only the 15-minute candles opened after the entry: the one running at the entry could have touched the stop before it */
   for(var i=0;i<k.length;i++){var c=k[i];if(c.t<x.t)continue;
+    /* « Longs foule short »: out at the market after 48 hours, as replayed */
+    if(x.maxH&&c.t>=x.t+x.maxH*36e5)return{k:"time",r:(c.o-x.e)*d/R-cost,at:c.t};
     if(d>0?c.l<=x.sl:c.h>=x.sl)return{k:"sl",r:-1-cost,at:c.t};
     if(d>0?c.h>=x.tp:c.l<=x.tp)return{k:"tp",r:Math.abs(x.tp-x.e)/R-cost,at:c.t};
     /* Nico: at each 1H close, out when the price closes beyond the last 1H swing against the trade (inside the stop), as replayed */
@@ -3910,7 +3919,7 @@ function renderTrk(){var el=$("view-trk");if(!el)return;var all=trkLoad().filter
     +"<div><b>"+x.run+"</b><span>en cours</span></div></div>";
   h+='<div class="trk">'+a.map(function(x){var v=x.res,c=!v?"":v.k==="run"?"":v.r>0?"pos":"neg",u=trkUsd(x);
     return'<div class="trk-r"><b>'+esc(x.sym)+'</b><span class="'+(x.dir>0?"up":"dn")+'">'+(x.dir>0?"Long":"Short")+"</span><span>"+hmd(x.t)+"</span>"
-      +'<span class="'+c+'">'+(!v?"à lire":(v.k==="tp"?"TP ":v.k==="sl"?"SL ":v.k==="inv"?"Sortie inversion ":"en cours ")+(u&&u.pnl!==null?trkMoney(u.pnl,1)+" · ":"")+sgn(v.r,2)+" R")+"</span>"
+      +'<span class="'+c+'">'+(!v?"à lire":(v.k==="tp"?"TP ":v.k==="sl"?"SL ":v.k==="inv"?"Sortie inversion ":v.k==="time"?"Sortie 48 h ":"en cours ")+(u&&u.pnl!==null?trkMoney(u.pnl,1)+" · ":"")+sgn(v.r,2)+" R")+"</span>"
       +(u?'<span class="trk-u">taille '+trkMoney(u.n)+" · risque "+trkMoney(u.b)+(x.half?" (demi-taille Nico)":"")+(x.kind==="rng"?" · mode range":"")+"</span>":"")+"</div>"}).join("")+"</div>"
     +'<div class="sub">Entrée au prix du marché au moment où le setup est passé « Prêt » pour ce réglage, stop et TP1 du plan. Nico : sortie quand une bougie 1H clôture au-delà du dernier sommet ou creux contre le trade, et demi-taille avant une annonce forte ou hors top 20. Montants en USDT avec ton risque par trade de Réglages. Une bougie qui touche le stop et le TP compte comme stop. Gardé sur ce téléphone.</div>';
   el.innerHTML=h}
@@ -5897,7 +5906,8 @@ function renderHome(){presetSeg();
   $("hm-g2").innerHTML=["mkt","cyc","tmp","news","hbtc","heth"].map(function(v){return hmTile(v)}).join("");
   $("hm-g3").innerHTML=["one","fund","sim","pf","cap","earn"].map(function(v){return hmTile(v)}).join("")+hmTile("set","",true,"alertes, profil, sauvegarde");
   var m=MKT,el=$("hm-mkt");
-  if(m){el.hidden=false;el.innerHTML="<span>Fond <b class=\""+(m.side>0?"up":m.side<0?"dn":"")+"\">"+esc(m.label.toLowerCase())+"</b> · "+(m.side>0?"longs d'abord":m.side<0?"shorts d'abord":"aucun côté")+"</span>"+gateLine()}
+  if(m){el.hidden=false;el.innerHTML="<span>Fond <b class=\""+(m.side>0?"up":m.side<0?"dn":"")+"\">"+esc(m.label.toLowerCase())+"</b> · "+(m.side>0?"longs d'abord":m.side<0?"shorts d'abord":"aucun côté")+"</span>"+gateLine()+fouleLine()}
+  else if(fouleLine()){el.hidden=false;el.innerHTML=fouleLine()}
   else el.hidden=true}
 /* the side Bitcoin keeps out right now: the « Marché » check fails every long while Bitcoin falls on 4H or has lost 1.5 % in
    4 hours, and every short in the mirror case (22/11/2026: « only shorts » for a week while Bitcoin fell from 65 000 to 55 000) */
@@ -5954,7 +5964,7 @@ alvView();$("a-min").value=String(S.amin||15);
 $("a-lv").addEventListener("change",function(){var v="";[].forEach.call(document.querySelectorAll("[data-alv]"),function(b){if(b.checked)v+=b.dataset.alv});S.alv=v;saveSettings();applyWatch()});
 $("a-tr").checked=!!S.atr;
 $("a-tr").addEventListener("change",function(){S.atr=this.checked;saveSettings();applyWatch()});
-$("a-br").checked=S.abrut!==false;
+$("a-br").checked=S.abrut!==false;$("a-fl").checked=S.afoule!==false;$("a-fl").addEventListener("change",function(){S.afoule=this.checked;saveSettings()});
 $("a-br").addEventListener("change",function(){S.abrut=this.checked;saveSettings();applyWatch()});
 $("a-min").addEventListener("change",function(){S.amin=+this.value||15;saveSettings();applyWatch()});
 $("a-test").addEventListener("click",function(){try{Android.test()}catch(e){}});
@@ -6036,6 +6046,30 @@ function protect(cb){
         note(nm2+" · feu vert break-even",(t.live?"Monte ton stop sur Binance à ":"Tu peux placer ton stop à ")+px(b.be)+" (break-even net de frais) pour sécuriser le trade.","be"+t.id)}
       next()},function(){next()})}}
 /* called by the watch service inside its hidden copy of this page: positions first (their alerts come first), then the setups */
+/* « Risque de chute » (study of 3/12/2026, after the −14 % of that morning): the crowd very long on Bitcoin (long/short accounts ratio,
+   1 hour, in the top 10 % of its last 500 hours) came before 1.5 to 2.5 times more falls of 5 % within 24 hours, in 2024-25, 2025-26 and
+   Oct.-Nov. 2026. Not a trade (no short won in both years on it): a notice and a line on the home page. The crowd very short (bottom 10 %)
+   with Bitcoin above its daily EMA20 feeds the test réglage « Longs foule short », played in the Suivi only */
+var FOULE=null;try{FOULE=JSON.parse(localStorage.getItem("radar-foule")||"null")}catch(e){}
+function fouleRead(){return Promise.all([gdata("globalLongShortAccountRatio?symbol=BTCUSDT&period=1h&limit=500"),klines("BTCUSDT","1d",40,25)]).then(function(r){
+    var a=(Array.isArray(r[0])?r[0]:[]).slice().sort(function(x,y){return+x.timestamp-+y.timestamp}).map(function(x){return+x.longShortRatio}).filter(function(v){return v>0});
+    if(a.length<200)return FOULE;var v=a[a.length-1],prev=a.slice(0,-1),p=prev.filter(function(x){return x<v}).length/prev.length;
+    var d=r[1],k=d.slice(0,-1),e=ema(closes(k),20),px=d[d.length-1].c;
+    FOULE={p:+p.toFixed(3),ls:v,px:px,e20:e[e.length-1],below:px<e[e.length-1],at:Date.now(),on:FOULE&&FOULE.on||0};
+    try{localStorage.setItem("radar-foule",JSON.stringify(FOULE))}catch(e){}return FOULE}).catch(function(){return FOULE})}
+function fouleHigh(){return!!(FOULE&&Date.now()-FOULE.at<3*36e5&&FOULE.p>=0.9)}
+/* one notice when the risk turns high; again only after it went back under 80 % */
+function fouleNote(){if(!FOULE)return false;if(FOULE.p<0.8&&FOULE.on){FOULE.on=0;try{localStorage.setItem("radar-foule",JSON.stringify(FOULE))}catch(e){}}
+  if(!fouleHigh()||FOULE.on||S.afoule===false)return false;FOULE.on=Date.now();try{localStorage.setItem("radar-foule",JSON.stringify(FOULE))}catch(e){}
+  try{Android.notify("Risque de chute élevé sur Bitcoin","La foule est très longue (ratio long/short "+fr(FOULE.ls,2)+"). Sur deux ans, une chute de 5 % en 24 h était 2 fois plus fréquente dans ce cas. Évite les nouveaux longs et serre tes stops. Ce n'est pas un trade.","foule","home")}catch(e){}return true}
+function fouleLine(){if(!fouleHigh())return"";return'<small class="mst risk">Risque de chute élevé : la foule est très longue sur Bitcoin (ratio '+fr(FOULE.ls,2)+'). Évite les nouveaux longs, serre tes stops.</small>'}
+/* « Longs foule short » for one crypto: crowd very short, Bitcoin above its daily EMA20, the last closed 1H candle over the 24 hours before */
+function fouleSetup(b){if(!FOULE||Date.now()-FOULE.at>3*36e5||!(FOULE.p<=0.1)||FOULE.below||!b||!b.h1t)return null;
+  var now=Date.now(),h=b.h1t.filter(function(k){return k.t+36e5<=now});if(h.length<26)return null;
+  var x=h[h.length-1],hi=Math.max.apply(null,h.slice(-25,-1).map(function(k){return k.h}));if(!(x.c>hi)||now-x.t>2*36e5)return null;
+  var A=atr(h.slice(-15),14),R=3*A;if(!(R>x.c*0.002))return null;
+  return{dir:1,st:"ready",a:A,plan:{entry:x.c,sl:x.c-R,tp1:x.c+2*R,tp2:x.c+2*R,rr:2}}}
+window.radarFoule={read:fouleRead,note:fouleNote,setup:fouleSetup,get:function(){return FOULE},set:function(f){FOULE=f}};
 /* « Mouvement brutal » (23/11/2026): Bitcoin moving 2.5 % or more in the last closed 15-minute candle on at least 6 times its usual
    volume, or 4 % over the last hour. One notification, at most every 3 hours in each direction. Not a trade: the moment to look */
 function brutal(note){
@@ -6057,7 +6091,7 @@ window.bgScan=function(t10,t50){
   function fin(msg){bgLog(msg,bgMore);try{Android.done(msg)}catch(e){}}
   function end(msg){var d=false,go=function(){if(d)return;d=true;fin(msg)};setTimeout(go,20000);sySync().then(go,go)}
   S=loadSettings();T=loadTrades();
-  var start0=function(){S=loadSettings();T=loadTrades();m=S.alv&&lvOf("l"+S.alv)?"l"+S.alv:null;var go=function(b){if(b)bgMore+=(bgMore?" · ":"")+b;bgRun()};brutal(true).then(go,function(){go(null)})},st=false,once=function(){if(st)return;st=true;start0()};setTimeout(once,20000);sySync().then(once,once);
+  var start0=function(){S=loadSettings();T=loadTrades();m=S.alv&&lvOf("l"+S.alv)?"l"+S.alv:null;var go=function(b){if(b)bgMore+=(bgMore?" · ":"")+b;bgRun()};brutal(true).then(function(b){return fouleRead().then(function(){if(fouleNote())bgMore+=(bgMore?" · ":"")+"Risque de chute élevé";return b},function(){return b})}).then(go,function(){go(null)})},st=false,once=function(){if(st)return;st=true;start0()};setTimeout(once,20000);sySync().then(once,once);
   function bgRun(){
     var full=0;try{full=+localStorage.getItem("radar-bg-full")||0}catch(e){}
     palCheck().then(function(ev){var pm=ev&&ev.length?ev.length+" alerte"+(ev.length>1?"s":"")+" de prix":"";if(pm)bgMore+=(bgMore?" · ":"")+pm;
@@ -6100,7 +6134,7 @@ window.bgScan=function(t10,t50){
    The file holds the settings, the trades followed by hand, Après sortie, the portfolio entries, the paper tracking and a copy of the
    Binance positions as the phone last read them. Never the API keys, nor the access code itself. Alert switches stay per device.
    Each sync is a three-way merge (syncMerge) between this device, the file and the state of the last sync of this device. */
-var SYK=["radar-settings","radar-trades","radar-after","radar-manual","radar-cost","radar-paper","radar-coins","radar-live-view"],SYLOC=["a10","a50","alv","atr","amin","abrut","nt43","nt44","nt45","nt46"];
+var SYK=["radar-settings","radar-trades","radar-after","radar-manual","radar-cost","radar-paper","radar-coins","radar-live-view"],SYLOC=["a10","a50","alv","atr","amin","abrut","afoule","nt43","nt44","nt45","nt46"];
 var SY={cfg:null,busy:false,dirty:false,at:0,err:"",etag:"",sha:"",last:null,apply:false,reload:false,timer:0,again:false};
 function syCfg(){try{var c=JSON.parse(localStorage.getItem("radar-sync")||"null");return c&&c.repo&&c.token?c:null}catch(e){return null}}
 SY.cfg=syCfg();

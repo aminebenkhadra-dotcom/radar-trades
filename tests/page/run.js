@@ -854,7 +854,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     ok(inv[0].k === "inv" && Math.abs(inv[0].r - (-0.52 - 0.12 / 5)) < 0.01 && inv[1].k === "run", "Nico : un short à 100 sort quand une bougie 1H clôture au-dessus du dernier sommet 1H (102) : " + inv[0].r.toFixed(2) + " R ; sans la règle, le trade continue");
     await nav(page, "trk");
     const t = await page.evaluate(() => ({ rows: [...document.querySelectorAll("#view-trk .tcr b")].map(b => b.textContent), on: document.querySelector("#view-trk .tcr.on b").textContent }));
-    ok(t.rows.length === 5 && /^Radar/.test(t.rows[0]) && t.rows.some(x => /^Nico/.test(x)) && t.rows.some(x => /^RSI/.test(x)) && /choisi/.test(t.on), "Suivi : les cinq réglages comparés, Nico et RSI · Volume compris (" + t.rows.join(" | ") + ")");
+    ok(t.rows.length === 6 && t.rows.some(x => /^Longs foule short/.test(x)) && /^Radar/.test(t.rows[0]) && t.rows.some(x => /^Nico/.test(x)) && t.rows.some(x => /^RSI/.test(x)) && /choisi/.test(t.on), "Suivi : les six réglages comparés, Nico, RSI · Volume et Longs foule short compris (" + t.rows.join(" | ") + ")");
     const z = await page.evaluate(() => { const T = Date.now() - 864e5, a = JSON.parse(localStorage.getItem("radar-track") || "[]"); a.push({ id: "old-z", p: "radar", sym: "OLDZ", full: "OLDZUSDT", dir: 1, t: T, e: 1, sl: 0.9, tp: 1.2, b: 10, res: { k: "sl", r: -1, at: T + 36e5 } },
         { id: "nico:old-n", p: "nico", sym: "OLDN", full: "OLDNUSDT", dir: 1, t: T, e: 1, sl: 0.9, tp: 1.2, b: 10, res: { k: "sl", r: -1, at: T + 36e5 } });
       localStorage.setItem("radar-track", JSON.stringify(a)); return 1; });
@@ -1025,6 +1025,36 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     await page.waitForFunction(() => /Alertes de prix : 15\d en attente/.test((document.querySelector("#view-alr .alr-pal") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
     const al = await page.evaluate(() => (document.querySelector("#view-alr .alr-pal") || {}).textContent || "");
     ok(/^Alertes de prix : 151 en attente/.test(al) && /La plus proche : /.test(al), "« Alertes reçues » montre les alertes de prix en attente : « " + al + " »");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("P31", "Risque de chute (étude du 3/12) : alerte quand la foule est très longue sur Bitcoin ; « Longs foule short » joué dans le Suivi seulement", async ok => {
+    const { ctx, page, errors } = await open(browser, {});
+    await waitScan(page);
+    const now = await page.evaluate(() => Date.now());
+    /* the crowd very long: one notice, the line on the home page, no second notice */
+    const n = await page.evaluate(n0 => { radarFoule.set({ p: 0.95, ls: 2.9, px: 54000, e20: 58000, below: true, at: n0, on: 0 }); window.__M.notes = []; const a = radarFoule.note(), b = radarFoule.note();
+      return { a, b, notes: window.__M.notes.map(x => x.title + " | " + x.text + " | " + x.tab) }; }, now);
+    ok(n.a && !n.b && n.notes.length === 1 && /^Risque de chute élevé sur Bitcoin \| La foule est très longue \(ratio long\/short 2,90\)/.test(n.notes[0]) && /Évite les nouveaux longs et serre tes stops\. Ce n'est pas un trade\./.test(n.notes[0]),
+      "foule très longue : une seule notification (« " + (n.notes[0] || "rien") + " »)");
+    await page.evaluate(() => window.openTab("home")); await page.waitForSelector("#view-home:not([hidden])", { timeout: 10000 });
+    const hl = await page.evaluate(() => (document.querySelector("#hm-mkt .risk") || {}).textContent || "");
+    ok(/^Risque de chute élevé : la foule est très longue sur Bitcoin \(ratio 2,90\)/.test(hl), "ligne sur l'accueil : « " + hl + " »");
+    const again = await page.evaluate(n0 => { radarFoule.set({ p: 0.5, ls: 1.5, px: 54000, e20: 58000, below: true, at: n0, on: n0 }); radarFoule.note(); const f = radarFoule.get(); radarFoule.set(Object.assign({}, f, { p: 0.93 })); window.__M.notes = []; radarFoule.note(); return window.__M.notes.length; }, now);
+    ok(again === 1, "redescendue sous 80 % puis remontée : nouvelle notification");
+    /* the test long: crowd very short, Bitcoin above its EMA20, last closed 1H candle over the 24 hours before */
+    const s = await page.evaluate(n0 => { const H = 36e5, t0 = Math.floor(n0 / H) * H - 30 * H, h1t = [];
+      for (let i = 0; i < 30; i++) { const c = i === 29 ? 106 : 100 + (i % 3) * 0.5; h1t.push({ t: t0 + i * H, o: 100, h: i === 29 ? 106.5 : c + 1, l: c - 1, c }) }
+      radarFoule.set({ p: 0.05, ls: 0.9, px: 60000, e20: 58000, below: false, at: n0, on: 0 }); const a = radarFoule.setup({ h1t });
+      radarFoule.set({ p: 0.05, ls: 0.9, px: 54000, e20: 58000, below: true, at: n0, on: 0 }); const b = radarFoule.setup({ h1t });
+      radarFoule.set({ p: 0.5, ls: 1.5, px: 60000, e20: 58000, below: false, at: n0, on: 0 }); const c = radarFoule.setup({ h1t });
+      return { a, b, c }; }, now);
+    ok(s.a && s.a.dir === 1 && s.a.plan.entry === 106 && Math.abs((s.a.plan.tp1 - 106) - 2 * (106 - s.a.plan.sl)) < 1e-9 && !s.b && !s.c, "long foule short : cassure du plus haut 24 h, stop 3 ATR, TP 2 R ; rien si Bitcoin est sous sa moyenne 20 jours ou si la foule n'est pas assez short");
+    const sel = await page.evaluate(() => radarPreset.presets.filter(x => x[3]).map(x => x[0]).join());
+    ok(!/foule/.test(sel), "pas au choix dans les Réglages (" + sel + ")");
+    const tm = await page.evaluate(() => { const x = { t: 0, dir: 1, e: 100, sl: 97, tp: 106, maxH: 48 }, k = []; for (let i = 0; i < 200; i++) k.push({ t: i * 9e5, o: 101, h: 102, l: 99, c: 101 }); return radarTrk.play(x, k); });
+    ok(tm && tm.k === "time" && tm.at === 48 * 36e5, "sortie au bout de 48 h (" + (tm && tm.k) + ")");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });
