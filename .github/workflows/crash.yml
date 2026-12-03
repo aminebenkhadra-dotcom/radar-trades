@@ -1,0 +1,46 @@
+name: Crash signals v42
+# Study of 3/12/2026 (« anticiper ce genre de mouvement à la baisse »): which signals came before a fall of Bitcoin of 5 % or 8 % within
+# 24 hours, on 2024-25 (A), 2025-26 (B) and Oct.-Nov. 2026 (C), with candles, funding and positioning of the 40 markets by volume.
+# Published to branch crash-v42.
+on:
+  push:
+    branches: [crash-run]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        period:
+          - { id: A, start: "2024-08", end: "2025-10" }
+          - { id: B, start: "2025-09", end: "2026-10" }
+          - { id: C, start: "2026-09", end: "2026-11" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch candles, funding and positioning
+        env: { START: "${{ matrix.period.start }}", END: "${{ matrix.period.end }}", TOP: "40" }
+        run: |
+          node tools/backtest/fetch.js klines data 2>&1 | tail -2
+          node tools/backtest/fetch.js metrics data 2>&1 | tail -2
+      - name: Signals
+        run: |
+          mkdir -p out && node --max-old-space-size=6000 tools/backtest/crash42.js data > out/${{ matrix.period.id }}.json && head -c 1500 out/${{ matrix.period.id }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: "c-${{ matrix.period.id }}", path: out }
+  gather:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: all, merge-multiple: true }
+      - name: Publish
+        run: |
+          cd all && git init -q -b crash-v42
+          git config user.name radar-backtest && git config user.email noreply@github.com
+          git add -A && git commit -qm "Crash signals" && git push -q -f "$REMOTE" crash-v42
