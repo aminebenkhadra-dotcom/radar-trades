@@ -1,0 +1,55 @@
+name: Ultime check v42
+# Study of 3/12/2026 (« réglage ultime »): Radar, EMA20 (short, both sides) and RSI · Volume replayed on 2024-25 (A), 2025-26 (B),
+# October-November 2026 (C) and November to the crash of 3/12/2026 (D), 60 markets by volume, fees included; then put together by
+# ult42.js (one trade per crypto at a time). Published to branch ult-v42.
+on:
+  push:
+    branches: [ult-run]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        period:
+          - { id: A, start: "2024-09", end: "2025-10" }
+          - { id: B, start: "2025-10", end: "2026-10" }
+          - { id: C, start: "2026-10", end: "2026-11" }
+          - { id: D, start: "2026-11", end: "2026-12" }
+        v:
+          - { id: radar,  o: '"prof":1,"big":1,"reb":7' }
+          - { id: radar0, o: '"prof":1,"big":1,"reb":0' }
+          - { id: emaS,   o: '"ema":1' }
+          - { id: emaL,   o: '"ema":1,"emaLong":1' }
+          - { id: sr,     o: '"sr":1' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and replay
+        env: { START: "${{ matrix.period.start }}", END: "${{ matrix.period.end }}" }
+        run: |
+          node tools/backtest/fetch.js klines data 2>&1 | tail -2
+          mkdir -p out/${{ matrix.period.id }}-${{ matrix.v.id }}
+          for p in 0 1 2 3; do TAG=v42 node tools/backtest/ref.js data out/${{ matrix.period.id }}-${{ matrix.v.id }} 2 $p/4 '{"slsw":24,"slmode":"flag",${{ matrix.v.o }}}' & done; wait
+          ls out/*
+      - uses: actions/upload-artifact@v4
+        with: { name: "u-${{ matrix.period.id }}-${{ matrix.v.id }}", path: out }
+  gather:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all, merge-multiple: true }
+      - name: Combine and publish
+        run: |
+          mkdir -p pub && node tools/backtest/ult42.js all > pub/ult.json && head -c 3000 pub/ult.json
+          cd pub && git init -q -b ult-v42
+          git config user.name radar-backtest && git config user.email noreply@github.com
+          git add -A && git commit -qm "Ultime check" && git push -q -f "$REMOTE" ult-v42
