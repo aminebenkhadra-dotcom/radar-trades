@@ -1,0 +1,222 @@
+{
+ "H1": {
+  "radar": {
+   "n": 319,
+   "perWeek": 12.3,
+   "emptyWeeks": 2,
+   "win": 43.9,
+   "tot": 83.2,
+   "dd": 33,
+   "streak": 29,
+   "maxOpen": 23,
+   "L": -10.4,
+   "S": 93.6,
+   "by": {
+    "radar": {
+     "n": 319,
+     "tot": 83.2
+    }
+   }
+  },
+  "noprof": {
+   "n": 572,
+   "perWeek": 22.1,
+   "emptyWeeks": 0,
+   "win": 43.5,
+   "tot": 141.1,
+   "dd": 46.8,
+   "streak": 26,
+   "maxOpen": 30,
+   "L": -15.3,
+   "S": 156.4,
+   "by": {
+    "noprof": {
+     "n": 572,
+     "tot": 141.1
+    }
+   }
+  },
+  "base": {
+   "n": 682,
+   "perWeek": 26.4,
+   "emptyWeeks": 0,
+   "win": 40.8,
+   "tot": 100.3,
+   "dd": 60.3,
+   "streak": 31,
+   "maxOpen": 32,
+   "L": -13.7,
+   "S": 114,
+   "by": {
+    "base": {
+     "n": 682,
+     "tot": 100.3
+    }
+   }
+  },
+  "emaS": {
+   "n": 258,
+   "perWeek": 10,
+   "emptyWeeks": 3,
+   "win": 69,
+   "tot": 213.2,
+   "dd": 33.7,
+   "streak": 27,
+   "maxOpen": 49,
+   "L": 0,
+   "S": 213.2,
+   "by": {
+    "emaS": {
+     "n": 258,
+     "tot": 213.2
+    }
+   }
+  },
+  "sr": {
+   "n": 742,
+   "perWeek": 28.7,
+   "emptyWeeks": 0,
+   "win": 27.9,
+   "tot": -78.9,
+   "dd": 109.8,
+   "streak": 22,
+   "maxOpen": 11,
+   "L": -115,
+   "S": 36,
+   "by": {
+    "sr": {
+     "n": 742,
+     "tot": -78.9
+    }
+   }
+  },
+  "radar+K12": {
+   "n": 290,
+   "perWeek": 11.2,
+   "emptyWeeks": 2,
+   "win": 44.1,
+   "tot": 76.5,
+   "dd": 28.9,
+   "streak": 25,
+   "maxOpen": 12,
+   "L": -10.4,
+   "S": 86.9,
+   "by": {
+    "radar": {
+     "n": 290,
+     "tot": 76.5
+    }
+   }
+  }
+ },
+ "H2": {
+  "radar": {
+   "n": 314,
+   "perWeek": 11.9,
+   "emptyWeeks": 1,
+   "win": 36,
+   "tot": 3.2,
+   "dd": 36.1,
+   "streak": 24,
+   "maxOpen": 19,
+   "L": -3.1,
+   "S": 6.3,
+   "by": {
+    "radar": {
+     "n": 314,
+     "tot": 3.2
+    }
+   }
+  },
+  "noprof": {
+   "n": 578,
+   "perWeek": 22,
+   "emptyWeeks": 0,
+   "win": 34.1,
+   "tot": -25.2,
+   "dd": 89.5,
+   "streak": 26,
+   "maxOpen": 29,
+   "L": -13.9,
+   "S": -11.3,
+   "by": {
+    "noprof": {
+     "n": 578,
+     "tot": -25.2
+    }
+   }
+  },
+  "base": {
+   "n": 623,
+   "perWeek": 23.7,
+   "emptyWeeks": 0,
+   "win": 35.6,
+   "tot": 5.5,
+   "dd": 81.4,
+   "streak": 26,
+   "maxOpen": 29,
+   "L": -14.9,
+   "S": 20.4,
+   "by": {
+    "base": {
+     "n": 623,
+     "tot": 5.5
+    }
+   }
+  },
+  "emaS": {
+   "n": 323,
+   "perWeek": 12.3,
+   "emptyWeeks": 1,
+   "win": 43.3,
+   "tot": -9.7,
+   "dd": 87.8,
+   "streak": 50,
+   "maxOpen": 46,
+   "L": 0,
+   "S": -9.7,
+   "by": {
+    "emaS": {
+     "n": 323,
+     "tot": -9.7
+    }
+   }
+  },
+  "sr": {
+   "n": 829,
+   "perWeek": 31.5,
+   "emptyWeeks": 0,
+   "win": 25.5,
+   "tot": -200.3,
+   "dd": 208.3,
+   "streak": 31,
+   "maxOpen": 14,
+   "L": -95,
+   "S": -105.3,
+   "by": {
+    "sr": {
+     "n": 829,
+     "tot": -200.3
+    }
+   }
+  },
+  "radar+K12": {
+   "n": 288,
+   "perWeek": 11,
+   "emptyWeeks": 1,
+   "win": 35.4,
+   "tot": -2.2,
+   "dd": 31.6,
+   "streak": 24,
+   "maxOpen": 12,
+   "L": -3.1,
+   "S": 0.9,
+   "by": {
+    "radar": {
+     "n": 288,
+     "tot": -2.2
+    }
+   }
+  }
+ }
+}
