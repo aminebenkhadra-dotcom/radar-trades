@@ -1,0 +1,55 @@
+name: Bear market 2022 check v42
+# 4/12/2026 (« le cycle du Bitcoin est de 4 ans : tu testes sur le bull market alors qu'on est en bear market »): the réglages replayed on
+# the bear market of the previous cycle, 2022 (Bitcoin 47 000 → 16 500 $), never used to choose any rule. 60 markets by volume of the
+# month before, fees included. Published to branch bear-v42.
+on:
+  push:
+    branches: [bear-run]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        period:
+          - { id: H1, start: "2021-12", end: "2022-06" }
+          - { id: H2, start: "2022-06", end: "2022-12" }
+        v:
+          - { id: radar,  o: '"prof":1,"big":1,"reb":7' }
+          - { id: noprof, o: '"big":1,"reb":7' }
+          - { id: base,   o: '"big":1' }
+          - { id: emaS,   o: '"ema":1' }
+          - { id: sr,     o: '"sr":1' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and replay
+        env: { START: "${{ matrix.period.start }}", END: "${{ matrix.period.end }}" }
+        run: |
+          node tools/backtest/fetch.js klines data 2>&1 | tail -2
+          mkdir -p out/${{ matrix.period.id }}-${{ matrix.v.id }}
+          for p in 0 1 2 3; do TAG=v42 node tools/backtest/ref.js data out/${{ matrix.period.id }}-${{ matrix.v.id }} 2 $p/4 '{"slsw":24,"slmode":"flag",${{ matrix.v.o }}}' & done; wait
+      - uses: actions/upload-artifact@v4
+        with: { name: "b-${{ matrix.period.id }}-${{ matrix.v.id }}", path: out }
+  gather:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all, merge-multiple: true }
+      - name: Combine and publish
+        env:
+          SP: '{"H1":["2022-01-01","2022-07-01"],"H2":["2022-07-01","2023-01-01"]}'
+          COMBOS: '[["radar"],["noprof"],["base"],["emaS"],["sr"],["radar","K12"]]'
+        run: |
+          mkdir -p pub && node tools/backtest/ult42.js all > pub/bear.json && cat pub/bear.json | head -c 3000
+          cd pub && git init -q -b bear-v42
+          git config user.name radar-backtest && git config user.email noreply@github.com
+          git add -A && git commit -qm "Bear 2022 check" && git push -q -f "$REMOTE" bear-v42
