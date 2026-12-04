@@ -1,0 +1,58 @@
+name: Break and retest check v42
+# Study of 4/12/2026 (« explique-moi comment je l'ai vu » : BTC short at 49 660 $ on the way back up to the broken 50 000 $). A support
+# of the last two days broken by a 1H close, then a 1H candle back to it closing on the break side, in the daily and 4H trend; stop above
+# the highest point since the break, target 2 R. Replayed on 2024-25 (A), 2025-26 (B), Oct.-Nov. 2026 (C) and the bear market of 2022
+# (H1, H2), 60 markets, fees included. Published to branch rt-v42.
+on:
+  push:
+    branches: [rt-run]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        period:
+          - { id: A,  start: "2024-09", end: "2025-10" }
+          - { id: B,  start: "2025-10", end: "2026-10" }
+          - { id: C,  start: "2026-10", end: "2026-11" }
+          - { id: H1, start: "2021-12", end: "2022-06" }
+          - { id: H2, start: "2022-06", end: "2022-12" }
+        v:
+          - { id: rt,    o: '"rt":1' }
+          - { id: rtS,   o: '"rt":1,"rtSide":-1' }
+          - { id: rtB,   o: '"rt":1,"rtBtc":1' }
+          - { id: rtSB,  o: '"rt":1,"rtSide":-1,"rtBtc":1' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and replay
+        env: { START: "${{ matrix.period.start }}", END: "${{ matrix.period.end }}" }
+        run: |
+          node tools/backtest/fetch.js klines data 2>&1 | tail -2
+          mkdir -p out/${{ matrix.period.id }}-${{ matrix.v.id }}
+          for p in 0 1 2 3; do TAG=v42 node tools/backtest/ref.js data out/${{ matrix.period.id }}-${{ matrix.v.id }} 2 $p/4 '{"slsw":24,"slmode":"flag",${{ matrix.v.o }}}' & done; wait
+      - uses: actions/upload-artifact@v4
+        with: { name: "r-${{ matrix.period.id }}-${{ matrix.v.id }}", path: out }
+  gather:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: all, merge-multiple: true }
+      - name: Combine and publish
+        env:
+          SP: '{"A":["2024-09-01","2025-10-01"],"B":["2025-10-01","2026-10-01"],"C":["2026-10-01","2026-12-01"],"H1":["2022-01-01","2022-07-01"],"H2":["2022-07-01","2023-01-01"]}'
+          COMBOS: '[["rt"],["rtS"],["rtB"],["rtSB"],["rt","K12"],["rtSB","K12"]]'
+        run: |
+          mkdir -p pub && node tools/backtest/ult42.js all > pub/rt.json && head -c 3000 pub/rt.json
+          cd pub && git init -q -b rt-v42
+          git config user.name radar-backtest && git config user.email noreply@github.com
+          git add -A && git commit -qm "Break and retest check" && git push -q -f "$REMOTE" rt-v42

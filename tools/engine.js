@@ -92,6 +92,22 @@ function market(d1,h4,h1){var n=h1.length,lo=Infinity,hi=-Infinity,i,p=h1[n-1].c
   return{p:p,b4:bias(h4),bd:bias(d1.length>90?d1.slice(-90):d1),r4h:(h1[n-1].c/h1[Math.max(0,n-5)].c-1)*100,up3:(p/lo-1)*100,dn3:(p/hi-1)*100,
     r24:(p/h1[Math.max(0,n-25)].c-1)*100,r7:h4.length>43?(h4[h4.length-1].c/h4[h4.length-43].c-1)*100:null}}
 
+/* ---------- « Cassure puis retest » (study of 4/12/2026, Amine's BTC short at 49 660 $: 50 000 $ broken, short on the way back up to it).
+   A support (resistance) of the last two days, broken by a clear 1H close, then a 1H candle that comes back up (down) to it and closes
+   back below (above): short (long) in the trend of the day and of the 4H. Stop above the highest point since the break, target 2 R ---------- */
+function rtSetup(d1,h4,h1,o){var n1=h1.length;if(n1<70||d1.length<55||h4.length<60)return null;
+  var bd=bias(d1.length>90?d1.slice(-90):d1),b4=bias(h4.slice(0,-1));if(!bd||bd!==b4)return null;
+  var d=bd,a1=atr(h1.slice(-40,-1)),i,j,c=h1[n1-2],px=h1[n1-1].c;if(!(a1>0))return null;
+  /* the level: lowest low (highest high) of hours n1-50 to n1-15 */
+  var L=d<0?Infinity:-Infinity;for(i=n1-50;i<n1-14;i++)L=d<0?Math.min(L,h1[i].l):Math.max(L,h1[i].h);
+  /* the break: a close beyond the level by 0.2 ATR in the 12 hours before the last closed candle, nothing back over it since */
+  var b=-1;for(i=n1-14;i<n1-2;i++){if((L-h1[i].c)*-d>=0.2*a1){b=i;break}}if(b<0)return null;
+  var ext=d<0?-Infinity:Infinity;for(j=b;j<=n1-2;j++){if((h1[j].c-L)*d<0&&j>b)return null;ext=d<0?Math.max(ext,h1[j].h):Math.min(ext,h1[j].l)}
+  /* the retest: the last closed candle reaches back within 0.25 ATR of the level and closes on the break side */
+  if(!((d<0?c.h>=L-0.25*a1:c.l<=L+0.25*a1)&&(c.c-L)*d>0))return null;
+  if((px-L)*d<0||(L-px)*d>1.0*a1)return null;
+  var sl=d<0?Math.max(ext,c.h)+0.2*a1:Math.min(ext,c.l)-0.2*a1,R=Math.abs(px-sl);if(!(R>0)||R/px>0.04||R/px<0.003)return null;
+  var rr=o.rtRR||2;return{dir:d,st:"ready",plan:{entry:px,sl:sl,tp1:px+d*rr*R,tp2:px+d*rr*R,rr:rr},L:L}}
 /* ---------- setup engine ---------- */
 function targets(lv,dir,entry,R,k60){
   /* levels come from candle bodies, so a lone wick is never TP1 */
@@ -967,6 +983,12 @@ function btStep(S,n){
       if(ex&&ex.st==="ready"){var ep=Object.assign({},ex.plan),eR=Math.abs(ep.entry-ep.sl),eres=btResolve(m,i,ep,ex.dir,N,cost,1920);
         if(eres.how!=="open")S.trades.push({t:m[i].t,x:m[eres.j].t,dir:ex.dir,entry:ep.entry,sl:ep.sl,tp:ep.tp1,how:eres.how,r:eres.r,rp:+(eR/ep.entry*100).toFixed(3),cf:"ema",kind:"ema",cr:cost*ep.entry/eR,hs:[]});
         S.free=eres.j+1}
+      continue}
+    /* o.rt (study of 4/12/2026, « cassure puis retest »): only those trades; o.rtSide: 1 / -1; o.rtBtc: Bitcoin's 4H trend on the same side */
+    if(o.rt){S.evals++;var rx=rtSetup(d1,F.get("h4",200),F.get("h1",200),o),rbc=o.btc?o.btc[m[i].t]:null;
+      if(rx&&(!o.rtSide||rx.dir===+o.rtSide)&&(!o.rtBtc||S.sym==="BTC"||(rbc&&rbc.b4===rx.dir))){var rp=rx.plan,rR=Math.abs(rp.entry-rp.sl),rres=btResolve(m,i,rp,rx.dir,N,cost);
+        if(rres.how!=="open")S.trades.push({t:m[i].t,x:m[rres.j].t,dir:rx.dir,entry:rp.entry,sl:rp.sl,tp:rp.tp1,how:rres.how,r:rres.r,rp:+(rR/rp.entry*100).toFixed(3),cf:"rt",kind:"rt",cr:cost*rp.entry/rR,hs:[]});
+        S.free=rres.j+5}
       continue}
     /* o.sr (réglage RSI · Volume · Niveaux): only those trades, no trend setup */
     if(o.sr){S.evals++;var sx=srSetup(F.get("h4",200),F.get("h1",200),o);
