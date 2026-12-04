@@ -368,7 +368,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     }
     ok(/\d+ %de ces setups ont atteint le TP1/.test(cf.replace(/\s+/g, "")) || /\d+ %\s*de ces setups ont atteint le TP1/.test(cf), tried[tried.length - 1] + " : " + cf.replace(/\s+/g, " ").slice(24, 170) + "…");
     if (SHOTS) { await page.$eval("#one-out .cfg", e => e.scrollIntoView()); await page.screenshot({ path: path.join(SHOTS, "p10-config.png") }); }
-    ok(tabs.length === 25, tabs.length + " pages ouvertes depuis l'accueil (Global compris), plus l'analyse d'une crypto");
+    ok(tabs.length === 26, tabs.length + " pages ouvertes depuis l'accueil (Global compris), plus l'analyse d'une crypto");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });
@@ -654,7 +654,7 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     const h = await page.evaluate(() => ({ title: document.getElementById("title").textContent, back: document.getElementById("back").hidden, scanHidden: document.getElementById("view-scan").hidden,
       lv: [...document.querySelectorAll("#hm-lv .hm-l")].map(b => b.dataset.go + ":" + b.querySelector("b").textContent), tiles: [...document.querySelectorAll("#view-home .hm-t")].map(b => b.dataset.go), tabsShown: !document.querySelector(".tabs").hidden }));
     ok(h.title === "Radar Trades" && h.back && h.scanHidden && !h.tabsShown, "l'appli s'ouvre sur l'accueil, sans la barre d'onglets");
-    ok(h.lv.join() === "l12345:Global,l1:Level 1,l2:Level 2,l3:Level 3,l4:Level 4,l5:Level 5" && h.tiles.length === 19, "accueil : Global, 5 Levels et " + h.tiles.length + " pages (" + h.tiles.join(", ") + ")");
+    ok(h.lv.join() === "l12345:Global,l1:Level 1,l2:Level 2,l3:Level 3,l4:Level 4,l5:Level 5" && h.tiles.length === 20, "accueil : Global, 5 Levels et " + h.tiles.length + " pages (" + h.tiles.join(", ") + ")");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "p21-accueil.png") });
     /* a level: the cryptos in colour */
     await page.click('#hm-lv [data-go="l1"]'); await waitScan(page);
@@ -1093,6 +1093,26 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
       const after = window.radarTrk.load().length, left = Object.keys(localStorage).filter(k => /^radar-last-.*z/.test(k)).length;
       return { filler, before, after, added, left }; });
     ok(r.filler > 0 && r.added === 1 && r.after === r.before + 1 && r.left < r.filler, "trade enregistré malgré la mémoire pleine (" + JSON.stringify(r) + ")");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("P34", "Portefeuille vs BTC : valeur en BTC, évolution comparée au Bitcoin, valeur en BTC dans le temps, relevés réels", async ok => {
+    const D = 864e5, d0 = Math.floor(Date.now() / D) * D - 120 * D, k = (p0, p1) => Array.from({ length: 121 }, (_, i) => { const p = p0 + (p1 - p0) * i / 120; return [d0 + i * D, String(p), String(p), String(p), String(p), "1", d0 + i * D + D - 1]; });
+    /* BTC 100 000 → 50 000 ; SOL 200 → 150 : the portfolio falls less than Bitcoin */
+    const spot = { px: {}, k: { BTCUSDT: k(100000, 50000), SOLUSDT: k(200, 150) } };
+    const { ctx, page, errors } = await open(browser, { spot });
+    await waitScan(page);
+    const r = await page.evaluate(async () => { radarPvb.setPf("binance", { total: 6000, at: Date.now(), wallets: [], positions: [], notes: [], assets: [{ a: "BTC", qty: 0.04, usd: 2000, w: "" }, { a: "SOL", qty: 20, usd: 3000, w: "" }, { a: "USDT", qty: 1000, usd: 1000, w: "" }] });
+      localStorage.setItem("radar-pfh", JSON.stringify([{ t: Date.now() - 10 * 864e5, usd: 7000, btc: 60000 }, { t: Date.now(), usd: 6000, btc: 50000 }]));
+      window.openTab("pvb"); const t0 = Date.now(); await new Promise(res => { const w = () => radarPvb.data() || Date.now() - t0 > 15000 ? res() : setTimeout(w, 100); w(); });
+      const el = document.getElementById("view-pvb"); return { txt: el.textContent, svgs: el.querySelectorAll(".pvb-svg").length, title: document.getElementById("title").textContent }; });
+    ok(r.title === "Portefeuille vs BTC" && /0,1200 BTCvaleur en Bitcoin/.test(r.txt), "valeur totale 6 000 $ = 0,12 BTC");
+    await page.click('[data-pvbp="90"]');
+    const s = await page.evaluate(() => document.querySelector(".pvb-st").textContent);
+    ok(/Bitcoin/.test(s) && /mieux que BTC/.test(s), "90 jours : portefeuille comparé au Bitcoin (« " + s + " »)");
+    const all = await page.evaluate(() => document.getElementById("view-pvb").textContent);
+    ok(r.svgs === 3 && /Valeur du portefeuille en BTC/.test(all) && /Relevés réels depuis le/.test(all) && /\+2,9 %en BTC/.test(all), "courbe base 100, courbe en BTC, relevés réels (+2,9 % en BTC)");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });

@@ -630,3 +630,10 @@ aucune clé. Stockage `radar-pal` (dans la sauvegarde avec les autres clés `rad
 - Quand un enregistrement ne rentre pas, l'appli efface maintenant les scans gardés des autres pages (le prochain scan les refait) et réessaie.
 - Un réglage en erreur n'empêche plus les autres d'être enregistrés dans le Suivi.
 - Le journal des contrôles en arrière-plan dit combien de trades ont été ajoutés au Suivi, et si la mémoire était pleine.
+
+## Mise à jour du 4/12/2026 (2) : Portefeuille vs BTC
+
+- Nouvelle page sur l'accueil (Outils et argent) : la valeur totale de tes comptes en dollars et **en Bitcoin**, et son évolution comparée au Bitcoin sur 7 jours, 30 jours, 90 jours ou 1 an.
+- Deux courbes : portefeuille et Bitcoin en base 100, puis la valeur du portefeuille en BTC. L'écart dit si tes cryptos font mieux ou moins bien que garder du Bitcoin.
+- La courbe est refaite avec tes quantités d'aujourd'hui et les prix journaliers de Binance Spot (25 cryptos les plus lourdes ; stablecoins à leur valeur). Elle ne tient pas compte des achats et ventes passés.
+- Relevés réels : l'appli note la valeur de tes comptes toutes les 6 heures quand elle lit ton Portefeuille. La courbe réelle en BTC apparaît dès le 2e relevé.

@@ -477,6 +477,9 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
 .pal-new{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;align-items:center}.pal-new input,.pal-new select{flex:1 1 40%;min-width:0}
 .pal-what{display:flex;flex-direction:column;gap:3px;background:var(--sunk);border-radius:12px;padding:12px;margin:8px 0}.pal-what b{font-size:18px}.pal-what.pos b{color:var(--pos,#2ebd85)}.pal-what.neg b{color:var(--neg,#f6465d)}
 .pal-what span{color:var(--muted);font-size:13px}.pal-test{margin:14px 0}.pal-test summary{color:var(--muted);font-size:13px}
+.pvb-top{grid-template-columns:repeat(3,minmax(0,1fr))}.pvb-st{grid-template-columns:repeat(3,minmax(0,1fr))}.pvb-seg{margin:10px 0}
+.pvb-c{padding:12px;margin:10px 0}.pvb-svg{width:100%;height:auto;display:block;margin-top:6px}.pvb-gl{stroke:var(--line,#2a2f36);stroke-width:1}.pvb-tx{fill:var(--muted);font-size:9px}
+.pvb-k{display:inline-block;width:10px;height:3px;border-radius:2px;margin:0 4px 2px 8px;vertical-align:middle}
 .pal-goal{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.pal-goal span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .pal-goal b{font-size:20px}.pal-pct{text-align:right}.pal-pct b{font-size:26px;color:var(--pos,#2ebd85);line-height:1}
 .pal-bar2{display:flex;height:12px;border-radius:7px;background:var(--sunk);overflow:hidden;margin:10px 0 6px}.pal-bar2 i{display:block;height:100%}
@@ -608,6 +611,7 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
   <section class="view" id="view-trk" hidden></section>
   <section class="view" id="view-alr" hidden></section>
   <section class="view" id="view-pal" hidden></section>
+  <section class="view" id="view-pvb" hidden></section>
   <section class="view" id="view-palf" hidden></section>
   <section class="view" id="view-mkt" hidden></section>
   <section class="view" id="view-cyc" hidden></section>
@@ -3289,17 +3293,17 @@ function takeSetup(r){
   addTrade({sym:r.sym,full:r.full||r.sym+"USDT",dir:r.dir,entry:v(r.plan.entry),qty:q,sl:v(r.plan.sl),tp:v(r.plan.tp1),lev:z?z.lev:+S.lev,st:r.st})}
 /* page titles, and the way back: every page is a step in the history, so Android's back button returns to the home page */
 var TITLES={home:"Radar Trades",l12345:"Global",l1:"Level 1",l2:"Level 2",l3:"Level 3",l4:"Level 4",l5:"Level 5",mkt:"Tendance",cyc:"Cycle",tmp:"Temporalité",one:"Analyser",fund:"Fondamental",
-  trades:"Mes trades",aft:"Après sortie",trk:"Suivi",alr:"Alertes reçues",pal:"Alertes de prix",palf:"Fiche action",news:"Actus",res:"Résultats",pf:"Portefeuille",cap:"Capital",earn:"Earn",sim:"Simulateur",hbtc:"Heatmap BTC",heth:"Heatmap ETH",set:"Réglages"},navQuiet=false;
+  trades:"Mes trades",aft:"Après sortie",trk:"Suivi",alr:"Alertes reçues",pal:"Alertes de prix",pvb:"Portefeuille vs BTC",palf:"Fiche action",news:"Actus",res:"Résultats",pf:"Portefeuille",cap:"Capital",earn:"Earn",sim:"Simulateur",hbtc:"Heatmap BTC",heth:"Heatmap ETH",set:"Réglages"},navQuiet=false;
 function setView(v){
   if(!TITLES[v])v="trades";
   if(!BG&&!navQuiet){try{if(location.hash.slice(1).split("~")[0]!==v)history.pushState({v:v},"","#"+v)}catch(e){}}
   $("title").textContent=TITLES[v];$("back").hidden=v==="home";$("logo").hidden=v!=="home";
   var isScan=SCANS.indexOf(v)>=0,isHeat=v==="hbtc"||v==="heth";
-  view=isScan?"scan":isHeat?"heat":v==="one"||v==="fund"||v==="pf"||v==="res"||v==="news"||v==="mkt"||v==="cyc"||v==="earn"||v==="tmp"||v==="sim"||v==="cap"||v==="aft"||v==="trk"||v==="alr"||v==="pal"||v==="palf"||v==="home"||v==="set"?v:"trades";
+  view=isScan?"scan":isHeat?"heat":v==="one"||v==="fund"||v==="pf"||v==="res"||v==="news"||v==="mkt"||v==="cyc"||v==="earn"||v==="tmp"||v==="sim"||v==="cap"||v==="aft"||v==="trk"||v==="alr"||v==="pal"||v==="palf"||v==="pvb"||v==="home"||v==="set"?v:"trades";
   $("view-home").hidden=view!=="home";$("view-set").hidden=view!=="set";
   [].forEach.call(document.querySelectorAll(".tabs button"),function(b){b.setAttribute("aria-selected",b.dataset.v===v)});
   $("view-scan").hidden=view!=="scan";$("view-trades").hidden=view!=="trades";$("view-heat").hidden=view!=="heat";
-  $("view-news").hidden=view!=="news";$("view-res").hidden=view!=="res";$("view-aft").hidden=view!=="aft";$("view-trk").hidden=view!=="trk";$("view-alr").hidden=view!=="alr";$("view-pal").hidden=view!=="pal";$("view-palf").hidden=view!=="palf";$("view-pf").hidden=view!=="pf";$("view-one").hidden=view!=="one";$("view-fund").hidden=view!=="fund";$("view-mkt").hidden=view!=="mkt";$("view-cyc").hidden=view!=="cyc";$("view-earn").hidden=view!=="earn";$("view-sim").hidden=view!=="sim";$("view-cap").hidden=view!=="cap";$("view-tmp").hidden=view!=="tmp";$("scan").hidden=view!=="scan"&&view!=="heat"&&view!=="news"&&view!=="mkt"&&view!=="cyc"&&view!=="tmp";$("scan").textContent=view==="scan"?"Scanner":"Actualiser";
+  $("view-news").hidden=view!=="news";$("view-res").hidden=view!=="res";$("view-aft").hidden=view!=="aft";$("view-trk").hidden=view!=="trk";$("view-alr").hidden=view!=="alr";$("view-pal").hidden=view!=="pal";$("view-palf").hidden=view!=="palf";$("view-pf").hidden=view!=="pf";$("view-pvb").hidden=view!=="pvb";$("view-one").hidden=view!=="one";$("view-fund").hidden=view!=="fund";$("view-mkt").hidden=view!=="mkt";$("view-cyc").hidden=view!=="cyc";$("view-earn").hidden=view!=="earn";$("view-sim").hidden=view!=="sim";$("view-cap").hidden=view!=="cap";$("view-tmp").hidden=view!=="tmp";$("scan").hidden=view!=="scan"&&view!=="heat"&&view!=="news"&&view!=="mkt"&&view!=="cyc"&&view!=="tmp";$("scan").textContent=view==="scan"?"Scanner":"Actualiser";
   if(view==="home"){statusLine();renderHome();if(!FOULE||Date.now()-FOULE.at>20*6e4)fouleRead().then(function(){if(view==="home")renderHome()});return}
   if(view==="set"){statusLine();alertStatus();profView();return}
   if(isScan){mode=v;useStore(v);openSym=vueSimple()?null:firstSetup();detSym=null;statusLine();render();
@@ -3314,6 +3318,7 @@ function setView(v){
   else if(view==="palf"){statusLine();renderPalF(palFocus);palPrices().then(function(){if(view==="palf")renderPalF(palFocus)})}
   else if(view==="tmp"){statusLine();renderTmp();loadTmp(false)}
   else if(view==="pf"){statusLine();renderPf();loadAllPf()}
+  else if(view==="pvb"){statusLine();renderPvb();pvbLoad()}
   else if(view==="one"){statusLine();renderOne()}
   else if(view==="fund"){statusLine();drawWeekly()}
   else if(view==="mkt"||view==="cyc"){statusLine();renderMkt();loadMkt(false)}
@@ -4734,12 +4739,67 @@ function evalPrompt(){
   return"Voici mon portefeuille crypto (poids en % de la valeur) : "+e.rows.map(function(r){return r.h.a+" "+fr(r.w,0)+" %"}).join(", ")+", stablecoins "+fr(e.stb,0)+" %. "
     +"Donne-moi une revue argumentée avec des sources récentes : forces et risques de chaque ligne, équilibre global, et les options que j'ai (conserver, alléger, renforcer, rééquilibrer) avec leurs arguments pour et contre."}
 
+/* ---------- « Portefeuille vs BTC » (4/12/2026, « comparer l'évolution de mon portefeuille versus le BTC, et sa valeur totale en BTC »).
+   The curve is rebuilt from today's quantities and the daily prices of Binance Spot (what the same coins were worth each day); the real
+   readings of the portfolio (one every 6 hours when the Portefeuille is read) are kept on the phone and shown when there are some ---------- */
+var pvbP=90,pvbData=null,pvbBusy=false,pvbErr="";
+function pvbHold(){var m={};EXS.forEach(function(x){var p=pf[x[0]];if(p&&!p.err)(p.assets||[]).forEach(function(a){var k=a.a;m[k]=m[k]||{a:k,qty:0,usd:0};m[k].qty+=+a.qty||0;m[k].usd+=+a.usd||0})});
+  return Object.keys(m).map(function(k){return m[k]}).filter(function(a){return a.usd>0}).sort(function(a,b){return b.usd-a.usd})}
+function pvbTotal(){var t=0,n=0;EXS.forEach(function(x){var p=pf[x[0]];if(p&&!p.err&&isFinite(p.total)){t+=p.total;n++}});return n?t:null}
+function pvbSnaps(){try{var a=JSON.parse(localStorage.getItem("radar-pfh")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function pvbSnap(){var tot=pvbTotal();if(!(tot>0))return;var a=pvbSnaps(),now=Date.now();if(a.length&&now-a[a.length-1].t<6*36e5)return;
+  fetch("/bspot/api/v3/ticker/price?symbol=BTCUSDT").then(function(r){return r.json()}).then(function(j){var b=+j.price;if(!(b>0))return;a.push({t:now,usd:+tot.toFixed(2),btc:b});
+    try{localStorage.setItem("radar-pfh",JSON.stringify(a.slice(-1500)))}catch(e){}}).catch(function(){})}
+function pvbK(sym){return fetch("/bspot/api/v3/klines?symbol="+sym+"&interval=1d&limit=366").then(function(r){if(!r.ok)throw 0;return r.json()})
+  .then(function(a){return(Array.isArray(a)?a:[]).map(function(k){return[+k[0],+k[4]]})})}
+function pvbLoad(){if(pvbBusy)return;var tot=pvbTotal();if(tot===null){if(CANPF)loadAllPf();setTimeout(function(){if(view==="pvb"&&pvbTotal()!==null){renderPvb();pvbLoad()}},4000);return}
+  pvbBusy=true;pvbErr="";renderPvb();var H=pvbHold(),top=H.filter(function(a){return!STABLE[a.a]&&a.a!=="BTC"}).slice(0,25);
+  Promise.all([pvbK("BTCUSDT")].concat(top.map(function(a){return pvbK(a.a+"USDT").catch(function(){return null})}))).then(function(r){
+    var btc=r[0],days=btc.map(function(k){return k[0]}),priced=0,base=0,cols=[];
+    /* BTC held: priced with the BTC curve; stablecoins and coins without a daily price stay at today's value */
+    var hb=H.filter(function(a){return a.a==="BTC"})[0];if(hb){cols.push({q:hb.qty,m:new Map(btc)});priced+=hb.usd}
+    top.forEach(function(a,i){var k=r[i+1];if(k&&k.length>30){cols.push({q:a.qty,m:new Map(k)});priced+=a.usd}});
+    base=Math.max(0,tot-priced);
+    var vals=days.map(function(d){var v=base,ok=true;cols.forEach(function(c){var p=c.m.get(d);if(p===undefined){ok=false;return}v+=c.q*p});return ok?v:null});
+    pvbData={days:days,v:vals,b:btc.map(function(k){return k[1]}),tot:tot,priced:priced,n:cols.length,at:Date.now()};pvbBusy=false;if(view==="pvb")renderPvb()},
+    function(){pvbBusy=false;pvbErr="Prix historiques non lus : vérifie la connexion.";if(view==="pvb")renderPvb()})}
+/* a small line chart: series [{v:[…], c:color}], same length, nulls skipped */
+function pvbSvg(S,fmt){var W=320,Hh=150,all=[];S.forEach(function(s){s.v.forEach(function(x){if(x!==null&&isFinite(x))all.push(x)})});if(all.length<2)return"";
+  var lo=Math.min.apply(null,all),hi=Math.max.apply(null,all),pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;var n=S[0].v.length,X=function(i){return 34+i/(n-1)*(W-40)},Y=function(v){return 8+(hi-v)/(hi-lo)*(Hh-24)};
+  var g=[0,0.5,1].map(function(f){var v=hi-(hi-lo)*f,y=Y(v);return'<line x1="34" x2="'+W+'" y1="'+y+'" y2="'+y+'" class="pvb-gl"/><text x="30" y="'+(y+3)+'" class="pvb-tx" text-anchor="end">'+fmt(v)+"</text>"}).join("");
+  return'<svg class="pvb-svg" viewBox="0 0 '+W+" "+Hh+'" role="img">'+g+S.map(function(s){var d="",up=false;s.v.forEach(function(v,i){if(v===null||!isFinite(v)){up=false;return}d+=(up?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);up=true});
+    return'<path d="'+d+'" fill="none" stroke="'+s.c+'" stroke-width="2" stroke-linejoin="round"/>'}).join("")+"</svg>"}
+function renderPvb(){var el=$("view-pvb");if(!el)return;var tot=pvbTotal(),D=pvbData;
+  var h='<div class="lvh"><h2>Portefeuille vs BTC</h2><span class="sub">tes comptes connectés, comparés au Bitcoin</span></div>';
+  if(tot===null){el.innerHTML=h+'<div class="empty">'+(CANPF?"Lecture de tes comptes en cours… Si rien n'arrive, connecte une clé en lecture seule dans Portefeuille.":"Cette fonction demande la dernière version de l'application.")+"</div>";return}
+  var bNow=D?D.b[D.b.length-1]:null;
+  h+='<div class="funnel plain pvb-top"><div><b>'+usd0(tot)+"</b><span>valeur totale</span></div><div><b>"+(bNow?fr(tot/bNow,4)+" BTC":"–")+"</b><span>valeur en Bitcoin</span></div>"+(bNow?"<div><b>"+usd0(bNow)+"</b><span>prix du BTC</span></div>":"")+"</div>";
+  h+='<div class="seg pvb-seg" role="group">'+[[7,"7 j"],[30,"30 j"],[90,"90 j"],[365,"1 an"]].map(function(p){return'<button type="button" data-pvbp="'+p[0]+'" aria-pressed="'+(pvbP===p[0])+'">'+p[1]+"</button>"}).join("")+"</div>";
+  if(pvbBusy&&!D){el.innerHTML=h+'<div class="empty">Lecture des prix historiques…</div>';return}
+  if(pvbErr&&!D){el.innerHTML=h+'<div class="hbox warn">'+esc(pvbErr)+'</div>';return}
+  if(D){var n=D.days.length,s=Math.max(0,n-1-pvbP),v=D.v.slice(s),b=D.b.slice(s),i0=0;while(i0<v.length&&v[i0]===null)i0++;
+    if(i0<v.length-1){var v0=v[i0],b0=b[i0],pv=v.map(function(x){return x===null?null:x/v0*100}),pb=b.map(function(x,i){return i<i0?null:x/b0*100}),inb=v.map(function(x,i){return x===null?null:x/b[i]});
+      var dP=(v[v.length-1]/v0-1)*100,dB=(b[b.length-1]/b0-1)*100,diff=dP-dB,inb0=inb[i0],inb1=inb[inb.length-1],dI=(inb1/inb0-1)*100;
+      h+='<div class="funnel plain pvb-st"><div><b class="'+(dP>=0?"pos":"neg")+'">'+sgn(dP,1)+' %</b><span>portefeuille</span></div><div><b class="'+(dB>=0?"pos":"neg")+'">'+sgn(dB,1)+' %</b><span>Bitcoin</span></div><div><b class="'+(diff>=0?"pos":"neg")+'">'+sgn(diff,1)+" pts</b><span>"+(diff>=0?"mieux que BTC":"moins bien que BTC")+"</span></div></div>";
+      h+='<div class="card pvb-c"><div class="cap">Évolution, base 100 · <i class="pvb-k" style="background:#5b8def"></i>portefeuille <i class="pvb-k" style="background:#f0b90b"></i>Bitcoin</div>'+pvbSvg([{v:pb,c:"#f0b90b"},{v:pv,c:"#5b8def"}],function(x){return fr(x,0)})+"</div>";
+      h+='<div class="card pvb-c"><div class="cap">Valeur du portefeuille en BTC · '+fr(inb0,4)+" → "+fr(inb1,4)+' BTC (<b class="'+(dI>=0?"pos":"neg")+'">'+sgn(dI,1)+" %</b>)</div>"+pvbSvg([{v:inb,c:"#2ebd85"}],function(x){return fr(x,x>=10?1:3)})+"</div>";
+      h+='<div class="sub">'+(dI>=0?"En BTC, ton portefeuille a gagné "+sgn(dI,1)+" % : tes cryptos ont fait mieux que garder du Bitcoin sur la période.":"En BTC, ton portefeuille a perdu "+fr(-dI,1)+" % : sur la période, garder du Bitcoin aurait fait mieux.")+"</div>"}
+    h+='<div class="sub">Courbe refaite avec tes quantités d\'aujourd\'hui et les prix de clôture journaliers ('+D.n+" cryptos ; stablecoins et cryptos sans prix gardées à leur valeur du jour). Elle ne tient pas compte de tes achats et ventes passés.</div>"}
+  var sn=pvbSnaps();if(sn.length>=2){var a=sn[0],z=sn[sn.length-1],rp=(z.usd/a.usd-1)*100,rb=(z.btc/a.btc-1)*100,ra=(z.usd/z.btc)/(a.usd/a.btc)*100-100;
+    h+='<div class="card pvb-c"><div class="cap">Relevés réels depuis le '+hmd(a.t)+" ("+sn.length+" relevés)</div>"+'<div class="funnel plain pvb-st"><div><b class="'+(rp>=0?"pos":"neg")+'">'+sgn(rp,1)+' %</b><span>portefeuille</span></div><div><b class="'+(rb>=0?"pos":"neg")+'">'+sgn(rb,1)+' %</b><span>Bitcoin</span></div><div><b class="'+(ra>=0?"pos":"neg")+'">'+sgn(ra,1)+" %</b><span>en BTC</span></div></div>"
+      +pvbSvg([{v:sn.map(function(x){return x.usd/x.btc}),c:"#2ebd85"}],function(x){return fr(x,x>=10?1:3)})+'<div class="sub">Valeur réelle en BTC à chaque relevé : achats, ventes et dépôts compris.</div></div>'}
+  else h+='<div class="sub">Relevés réels : l\'appli note la valeur de tes comptes toutes les 6 heures quand elle lit ton Portefeuille. La courbe réelle apparaîtra ici dès le 2e relevé.</div>';
+  h+='<div class="acts"><button type="button" class="ghost" id="pvb-re">Actualiser</button></div>';
+  el.innerHTML=h}
+document.addEventListener("click",function(e){var t=e.target;if(!t.closest)return;var b=t.closest("[data-pvbp]");if(b){pvbP=+b.dataset.pvbp;renderPvb();return}
+  if(t.closest("#pvb-re")){pvbData=null;loadAllPf();setTimeout(function(){pvbLoad()},2500);renderPvb()}});
+window.radarPvb={load:pvbLoad,snap:pvbSnap,data:function(){return pvbData},hold:pvbHold,setPf:function(ex,m){pf[ex]=m}};
 var LOADERS={binance:loadBinance,mexc:loadMexc,okx:loadOkx};
 function loadPf(ex){
   if(pfBusy[ex])return;var has=false;try{has=Android.hasKeys(ex)}catch(e){}
   if(!has){delete pf[ex];renderPf();return}
   pfBusy[ex]=true;renderPf();
-  LOADERS[ex]().then(function(m){return addManual(ex,m)}).then(function(m){m.at=Date.now();pf[ex]=m},function(e){pf[ex]={err:apiMsg(e)}}).then(function(){pfBusy[ex]=false;renderPf();if(view==="earn")renderEarn();if(view==="cap")renderCap();if(view==="sim")renderSim();
+  LOADERS[ex]().then(function(m){return addManual(ex,m)}).then(function(m){m.at=Date.now();pf[ex]=m;try{pvbSnap()}catch(e){}},function(e){pf[ex]={err:apiMsg(e)}}).then(function(){pfBusy[ex]=false;renderPf();if(view==="earn")renderEarn();if(view==="cap")renderCap();if(view==="sim")renderSim();
     if(!pfPerm[ex]||pfPerm[ex].err)checkPerm(ex).then(function(){if(view==="pf")renderPf()})})}
 /* ---------- key permissions: the app only needs reading; a key able to trade, transfer or withdraw is flagged ---------- */
 var pfPerm={};
@@ -5920,7 +5980,7 @@ function levelCounts(k){
   var best=null,keys=["l"+k];if(S.alv&&String(S.alv).length>1&&String(S.alv).indexOf(String(k))>=0)keys.push("l"+S.alv);
   keys.forEach(function(m){try{var x=JSON.parse(localStorage.getItem(key(m))||"null");if(x&&x.results&&x.stamp&&(!best||x.stamp>best.stamp))best={stamp:x.stamp,results:m.length>2?x.results.filter(function(r){return r.cap&&lvAt(r.cap)==="l"+k}):x.results}}catch(e){}});
   if(!best)return null;var c={g:0,o:0,r:0};best.results.forEach(function(r){c[colorOf(r)]++});c.stamp=best.stamp;return c}
-var HMI={pal:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',alr:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',trk:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',trades:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',aft:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+var HMI={pvb:'<path d="M3 20h18"/><path d="M4 16l5-5 3 3 7-7"/><path d="M4 12l5 2 4-6 7 3" stroke-dasharray="2 2"/>',pal:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',alr:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',trk:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',trades:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',aft:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   res:'<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',mkt:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',cyc:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20 3v5h-5"/>',
   tmp:'<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>',news:'<path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>',
   hbtc:'<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-6 6-6 9-1-1-2-2-2-4-1 2-1 4-1 7 0 4 3 7 7 7z"/>',heth:'<path d="M12 2l7 10-7 4-7-4z"/><path d="M5 13.5l7 8.5 7-8.5-7 4z"/>',
@@ -5941,7 +6001,7 @@ function renderHome(){presetSeg();
   var nT=$("tcount").textContent;
   $("hm-g1").innerHTML=hmTile("trades",nT?'<span class="bd">'+esc(nT)+"</span>":"")+hmTile("pal",palBadge())+hmTile("trk")+hmTile("aft")+hmTile("res")+hmTile("alr",alrBadge());
   $("hm-g2").innerHTML=["mkt","cyc","tmp","news","hbtc","heth"].map(function(v){return hmTile(v)}).join("");
-  $("hm-g3").innerHTML=["one","fund","sim","pf","cap","earn"].map(function(v){return hmTile(v)}).join("")+hmTile("set","",true,"alertes, profil, sauvegarde");
+  $("hm-g3").innerHTML=["one","fund","sim","pf","pvb","cap","earn"].map(function(v){return hmTile(v)}).join("")+hmTile("set","",true,"alertes, profil, sauvegarde");
   var m=MKT,el=$("hm-mkt");
   if(m){el.hidden=false;el.innerHTML="<span>Fond <b class=\""+(m.side>0?"up":m.side<0?"dn":"")+"\">"+esc(m.label.toLowerCase())+"</b> · "+(m.side>0?"longs d'abord":m.side<0?"shorts d'abord":"aucun côté")+"</span>"+gateLine()+fouleLine()}
   else if(fouleLine()){el.hidden=false;el.innerHTML=fouleLine()}
@@ -6320,7 +6380,7 @@ window.openTab=function(v){var p=String(v||"").split("~"),t=p[0],x=p[1]||"";
   /* mémo 4: a price alert opens its action sheet as notified (price and time touched), the portfolio ones the list and its panel */
   if(t==="palf"&&x&&/^[A-Za-z0-9]{1,40}$/.test(x)){palFocus=x;palEdit="";palSelFor="";setView("palf");return}
   if(t==="pal"){palFilter="plan";setView("pal");return}
-  if(!/^(l[1-5]|home|set|trades|news|res|one|fund|pf|earn|sim|cap|hbtc|heth|mkt|cyc|tmp|aft)$/.test(t))return;
+  if(!/^(l[1-5]|home|set|trades|news|res|one|fund|pf|pvb|earn|sim|cap|hbtc|heth|mkt|cyc|tmp|aft)$/.test(t))return;
   /* the scan that raised the notification was made by the background copy of the page: its results are read again first */
   loadStores();
   focusWant=x&&/^[A-Za-z0-9]{1,30}$/.test(x)?{v:t,x:x,at:Date.now()}:null;setView(t);focusNow()};
