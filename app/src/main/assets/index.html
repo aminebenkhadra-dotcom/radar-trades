@@ -2339,14 +2339,23 @@ function presetReady(bases,p){var out=[],O=opts(p);O.quiet=true;
     if(!b.plan||!b.z)return;var c=Object.assign({},b);judge(c,O);c.ste=c.st;c.pr=p;finalize(c);if(c.st==="ready")out.push(c)});
   return out}
 /* every réglage played in the Suivi: when each setup turned ready for that réglage, then a line per new trade */
+/* the last readings of the réglages (4/12/2026): when, how many cryptos, how many « Prêt » per réglage and how many were added */
+function trkDiagView(){var hs=[];try{hs=JSON.parse(localStorage.getItem("radar-trk-diag")||"[]")}catch(e){}if(!Array.isArray(hs)||!hs.length)return'<div class="sub">Aucune lecture des réglages enregistrée pour l\'instant.</div>';
+  var d=hs[hs.length-1],ago=Math.round((Date.now()-d.t)/6e4);
+  return'<details class="trk-diag"><summary>Dernière lecture des réglages : '+hmd(d.t)+(ago>90?' <b class="neg">('+Math.round(ago/60)+" h sans lecture)</b>":"")+"</summary>"
+    +hs.slice().reverse().slice(0,8).map(function(x){return'<div class="sub">'+hmd(x.t)+" · "+x.n+" cryptos lues · RSI·Volume repérés "+x.srs+" · EMA "+x.emas+" · prêts "
+      +PRESETS.map(function(P){return esc(P[1])+" "+(x.rdy[P[0]]||0)+((x.add||{})[P[0]]?" (+"+x.add[P[0]]+")":"")}).join(", ")+(x.err?' · <b class="neg">erreur '+esc(x.err)+"</b>":"")+"</div>"}).join("")+"</details>"}
 var TRKNEW=0,TRKERR="";
 function trkAll(list){var now=Date.now(),M={},bases=[];if(!FOULE||now-FOULE.at>20*6e4)fouleRead();try{M=JSON.parse(localStorage.getItem("radar-seen-p")||"{}")||{}}catch(e){}
   list.forEach(function(x){var b=x.base||x;if(bases.indexOf(b)<0)bases.push(b)});
   /* one réglage failing never stops the others */
-  PRESETS.forEach(function(P){try{var p=P[0],rd=presetReady(bases,p);
+  /* 4/12/2026 (« le Suivi ne se met plus à jour »): what the last reading saw, shown on the Suivi page */
+  var dg={t:now,n:bases.length,srs:bases.filter(function(b){return b.srs}).length,emas:bases.filter(function(b){return b.emas}).length,rdy:{},add:{},err:""};
+  PRESETS.forEach(function(P){try{var p=P[0],rd=presetReady(bases,p);dg.rdy[p]=rd.length;
     rd.forEach(function(r){var k=p+r.sym+(r.dir>0?"L":"S"),o=M[k];if(!o||now-o.l>2*36e5)o={t:now};o.l=now;M[k]=o;r.rdy=o.t;r.pr=p;
       if(p==="nico"&&r.kind!=="rng"&&r.h1t)r.inv=1});
-    TRKNEW+=trkAdd(rd,p)||0}catch(e){TRKERR=String(e&&e.message||e).slice(0,60)}});
+    var na=trkAdd(rd,p)||0;dg.add[p]=na;TRKNEW+=na}catch(e){TRKERR=dg.err=P[0]+" : "+String(e&&e.message||e).slice(0,60)}});
+  try{var hs=JSON.parse(localStorage.getItem("radar-trk-diag")||"[]");if(!Array.isArray(hs))hs=[];hs.push(dg);localStorage.setItem("radar-trk-diag",JSON.stringify(hs.slice(-20)))}catch(e){}
   for(var k in M)if(now-M[k].l>48*36e5)delete M[k];
   try{localStorage.setItem("radar-seen-p",JSON.stringify(M))}catch(e){}}
 /* a réglage chosen: every stored scan read again with its rules */
@@ -3936,7 +3945,7 @@ function renderTrk(){var el=$("view-trk");if(!el)return;var all=trkLoad().filter
     return'<button type="button" class="tcr'+(P[0]===tab?" on":"")+'" data-trktab="'+P[0]+'"><b>'+esc(P[1])+(P[0]===preset()?' <small>choisi</small>':"")+(P[0]===best?' <small class="pos">meilleur</small>':"")+"</b>"
       +"<span>"+x.n+" terminé"+(x.n>1?"s":"")+(x.n?" · "+fr(x.w/x.n*100,0)+" % gagnants":"")+(x.run?" · "+x.run+" en cours":"")+"</span>"
       +'<em class="'+(x.tot>0?"pos":x.tot<0?"neg":"")+'">'+(x.n?(x.hasU?trkMoney(x.totU,1)+" · ":"")+sgn(x.tot,1)+" R":"–")+"</em></button>"}).join("")+"</div>"
-    +'<div class="sub">'+(best?"Meilleur total pour l'instant : "+esc(presetName(best))+". ":"")+"Il faut au moins 20 trades terminés par réglage pour comparer sérieusement.</div>";
+    +'<div class="sub">'+(best?"Meilleur total pour l'instant : "+esc(presetName(best))+". ":"")+"Il faut au moins 20 trades terminés par réglage pour comparer sérieusement.</div>"+trkDiagView();
   var a=all.filter(function(x){return(x.p||"radar")===tab}).reverse(),x=st[tab];
   h+='<div class="trk-reset"><button type="button" id="trk-zero" data-p="'+tab+'">'+(trkZeroArm===tab?"Toucher encore pour remettre « "+esc(presetName(tab))+" » à zéro":"Remettre « "+esc(presetName(tab))+" » à zéro")+"</button>"
     +(from?'<span class="sub"> depuis le '+hmd(from)+"</span>":"")+"</div>";
