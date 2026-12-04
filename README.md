@@ -623,3 +623,10 @@ aucune clé. Stockage `radar-pal` (dans la sauvegarde avec les autres clés `rad
 ## Correctif du 3/12/2026 (3) : Après sortie
 
 - Une position ouverte et fermée entre deux contrôles en arrière-plan (KAS, BNB, HYPE le 3/12, contrôle toutes les 30 min) n'était jamais vue ouverte, donc n'arrivait pas dans « Après sortie ». Chaque sortie enregistrée par Binance (résultat réalisé, comme dans Résultats) y arrive maintenant aussi : sens, quantité et prix de sortie lus sur ses ordres de clôture, entrée déduite du résultat. Lu à l'ouverture de la page et à chaque contrôle en arrière-plan (10 min au plus souvent), sur les 6 derniers jours.
+
+## Correctif du 4/12/2026 : mémoire du téléphone pleine
+
+- Le rejeu du 3/12 trouve 9 trades RSI · Volume ce jour-là, le Suivi n'en avait aucun après 01 h 02. Cause probable : la mémoire de l'appli sur le téléphone se remplit avec les scans gardés (chaque Level, avec leurs bougies), et tout enregistrement suivant échouait sans rien dire (Suivi, alertes…).
+- Quand un enregistrement ne rentre pas, l'appli efface maintenant les scans gardés des autres pages (le prochain scan les refait) et réessaie.
+- Un réglage en erreur n'empêche plus les autres d'être enregistrés dans le Suivi.
+- Le journal des contrôles en arrière-plan dit combien de trades ont été ajoutés au Suivi, et si la mémoire était pleine.

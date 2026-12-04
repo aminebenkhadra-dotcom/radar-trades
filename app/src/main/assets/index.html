@@ -731,6 +731,16 @@ details.man{background:var(--sunk);border-color:transparent} details.man summary
   </section>
 </div>
 <script>
+/* 4/12/2026 (« ça ne se met pas à jour », no trade recorded since 3/12 while the replay finds 9 RSI · Volume trades that day): the phone
+   storage can fill up with the stored scans (every Level, with their candles), and every later save failed silently (Suivi, alerts…).
+   When a save does not fit, the stored scans of the other pages are dropped (the next scan rebuilds them) and the save is tried again;
+   a save that still fails is counted and shown in the log of the background checks */
+var LSFULL=0;(function(){try{var P=Storage.prototype,o=P.setItem;P.setItem=function(k,v){try{return o.call(this,k,v)}catch(e){
+  var drop=[];for(var i=0;i<this.length;i++){var x=this.key(i);if(x&&/^radar-last-/.test(x)&&x!==k)drop.push(x)}
+  drop.sort(function(a,b){return(this.getItem(b)||"").length-(this.getItem(a)||"").length}.bind(this));
+  for(var j=0;j<drop.length;j++){this.removeItem(drop[j]);try{return o.call(this,k,v)}catch(e2){}}
+  LSFULL++;throw e}}}catch(e){}})();
+function lsKB(){var n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||"").length}}catch(e){}return Math.round(n*2/1024)}
 (function(){
 "use strict";
 var NONCRYPTO="USDC,BTCDOM,PAXG,XAUT,XAU,XAG,XPT,XPD,CL,BZ,NATGAS,COPPER,USDBRL,AAPL,MSFT,NVDA,TSLA,AMZN,GOOGL,META,AMD,INTC,NFLX,COIN,MSTR,PLTR,HOOD,AVGO,TSM,ASML,ORCL,CRM,ADBE,IBM,CSCO,QCOM,MU,UBER,BABA,PDD,JPM,GS,WMT,COST,MCD,KO,NKE,DIS,XOM,LLY,MRK,UNH,MRNA,NVO,GME,AMC,RIVN,SOFI,PYPL,SHOP,SNOW,CRWD,PANW,NET,DDOG,MDB,ZS,ARM,SMCI,DELL,HPE,WDC,SNDK,MRVL,LRCX,AMAT,KLAC,TXN,RDDT,RKLB,IONQ,MARA,CRCL,CRWV,SPY,QQQ,IWM,SMH,SOXL,SOXS,TQQQ,SQQQ,TSLL,NVDL,UVXY,TMF,TBT,GDX,XLE,XBI,EWY,EWJ,EWT,EWZ,BRKB,OPENAI,ANTHROPIC,SPCX,SAMSUNG,SKHYNIX,TENCENT,MEITUAN,HYUNDAI,SONY,NAVER";
@@ -2329,12 +2339,14 @@ function presetReady(bases,p){var out=[],O=opts(p);O.quiet=true;
     if(!b.plan||!b.z)return;var c=Object.assign({},b);judge(c,O);c.ste=c.st;c.pr=p;finalize(c);if(c.st==="ready")out.push(c)});
   return out}
 /* every réglage played in the Suivi: when each setup turned ready for that réglage, then a line per new trade */
+var TRKNEW=0,TRKERR="";
 function trkAll(list){var now=Date.now(),M={},bases=[];if(!FOULE||now-FOULE.at>20*6e4)fouleRead();try{M=JSON.parse(localStorage.getItem("radar-seen-p")||"{}")||{}}catch(e){}
   list.forEach(function(x){var b=x.base||x;if(bases.indexOf(b)<0)bases.push(b)});
-  PRESETS.forEach(function(P){var p=P[0],rd=presetReady(bases,p);
+  /* one réglage failing never stops the others */
+  PRESETS.forEach(function(P){try{var p=P[0],rd=presetReady(bases,p);
     rd.forEach(function(r){var k=p+r.sym+(r.dir>0?"L":"S"),o=M[k];if(!o||now-o.l>2*36e5)o={t:now};o.l=now;M[k]=o;r.rdy=o.t;r.pr=p;
       if(p==="nico"&&r.kind!=="rng"&&r.h1t)r.inv=1});
-    trkAdd(rd,p)});
+    TRKNEW+=trkAdd(rd,p)||0}catch(e){TRKERR=String(e&&e.message||e).slice(0,60)}});
   for(var k in M)if(now-M[k].l>48*36e5)delete M[k];
   try{localStorage.setItem("radar-seen-p",JSON.stringify(M))}catch(e){}}
 /* a réglage chosen: every stored scan read again with its rules */
@@ -3872,7 +3884,7 @@ function trkLoad(){try{var a=JSON.parse(localStorage.getItem("radar-track")||"[]
 function trkClean(a){var k=[];a.slice().sort(function(x,y){return x.t-y.t}).forEach(function(x){
   if(!k.some(function(y){return(y.p||"radar")===(x.p||"radar")&&y.sym===x.sym&&y.dir===x.dir&&x.t-y.t<12*36e5&&(!y.res||y.res.k==="run"||y.res.at>x.t)}))k.push(x)});return k}
 function trkSave(a){try{localStorage.setItem("radar-track",JSON.stringify(a.slice(-1200)))}catch(e){}}
-function trkAdd(list,p){p=p||"radar";var a=null,ch=false;
+function trkAdd(list,p){p=p||"radar";var a=null,ch=false,nadd=0;
   list.forEach(function(r){if(!r.plan||r.st!=="ready"||!r.rdy||!r.full)return;a=a||trkLoad();var id=(p==="radar"?"":p+":")+r.sym+(r.dir>0?"L":"S")+r.rdy;
     if(a.some(function(x){return x.id===id}))return;
     /* 25/11/2026: SKY short twice, at 00:17 and 01:02. The setup went orange for one scan and green again: the same trade, still open, so
@@ -3882,8 +3894,8 @@ function trkAdd(list,p){p=p||"radar";var a=null,ch=false;
     var e=isFinite(r.price)&&(r.price-r.plan.sl)*r.dir>0&&(r.plan.tp1-r.price)*r.dir>0?r.price:r.plan.entry;
     /* réglage Nico: half size before an announcement or outside the top 20, exit at the 1H trend inversion (trend trades) */
     var half=p==="nico"&&nicoHalf(r),b=trkBudget(r);if(half&&!r.half)b=+(b/2).toFixed(2);
-    a.push({id:id,p:p,sym:r.sym,full:r.full,dir:r.dir,t:r.rdy,e:e,sl:r.plan.sl,tp:r.plan.tp1,cap:r.cap||0,b:b,half:half?1:0,inv:p==="nico"&&r.kind!=="rng"?1:0,kind:r.kind||"",maxH:p==="foule"?48:0,res:null});ch=true});
-  if(ch)trkSave(a)}
+    a.push({id:id,p:p,sym:r.sym,full:r.full,dir:r.dir,t:r.rdy,e:e,sl:r.plan.sl,tp:r.plan.tp1,cap:r.cap||0,b:b,half:half?1:0,inv:p==="nico"&&r.kind!=="rng"?1:0,kind:r.kind||"",maxH:p==="foule"?48:0,res:null});ch=true;nadd++});
+  if(ch)trkSave(a);return nadd}
 /* risk budget in USDT of a trade (25/11/2026): the one the app sized it with, else the account and risk of Réglages */
 function trkBudget(r){if(r&&r.sz&&r.sz.budget>0)return+r.sz.budget.toFixed(2);try{var A=acctState(),b=A.bmode==="usdt"?+A.budget||0:(+A.capital||0)*(+A.risk||0)/100;return b>0?+b.toFixed(2):0}catch(e){return 0}}
 /* size and result in USDT: quantity = budget / (stop distance + fees), result = R × budget */
@@ -6105,9 +6117,12 @@ function brutal(note){
 window.bgScan=function(t10,t50){
   var m=null;
   var bgMore="";
-  function fin(msg){bgLog(msg,bgMore);try{Android.done(msg)}catch(e){}}
+  /* the log says what the scan added to the Suivi, and when the phone storage was full */
+  function fin(msg){var x=[];if(TRKNEW)x.push("Suivi : "+TRKNEW+" trade"+(TRKNEW>1?"s":"")+" ajouté"+(TRKNEW>1?"s":""));if(TRKERR)x.push("réglage en erreur : "+TRKERR);
+    if(LSFULL)x.push("mémoire du téléphone pleine ("+lsKB()+" Ko) : "+LSFULL+" enregistrement"+(LSFULL>1?"s":"")+" perdu"+(LSFULL>1?"s":""));
+    if(x.length)bgMore+=(bgMore?" · ":"")+x.join(" · ");bgLog(msg,bgMore);try{Android.done(msg)}catch(e){}}
   function end(msg){var d=false,go=function(){if(d)return;d=true;fin(msg)};setTimeout(go,20000);sySync().then(go,go)}
-  S=loadSettings();T=loadTrades();
+  S=loadSettings();T=loadTrades();TRKNEW=0;TRKERR="";LSFULL=0;
   var start0=function(){S=loadSettings();T=loadTrades();m=S.alv&&lvOf("l"+S.alv)?"l"+S.alv:null;var go=function(b){if(b)bgMore+=(bgMore?" · ":"")+b;bgRun()};brutal(true).then(function(b){return fouleRead().then(function(){if(fouleNote())bgMore+=(bgMore?" · ":"")+"Risque de chute élevé";return b},function(){return b})}).then(go,function(){go(null)})},st=false,once=function(){if(st)return;st=true;start0()};setTimeout(once,20000);sySync().then(once,once);
   function bgRun(){
     var full=0;try{full=+localStorage.getItem("radar-bg-full")||0}catch(e){}

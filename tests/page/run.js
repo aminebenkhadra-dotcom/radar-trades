@@ -1080,6 +1080,23 @@ async function waitScan(page) { await page.waitForFunction(() => !document.getEl
     await ctx.close();
   });
 
+  await test("P33", "Mémoire du téléphone pleine : les scans gardés sont libérés et le Suivi s'enregistre quand même", async ok => {
+    const { ctx, page, errors } = await open(browser, {});
+    await waitScan(page);
+    const r = await page.evaluate(() => {
+      /* fill the storage with a stored scan of another page until nothing more fits */
+      let big = "x".repeat(1 << 20), n = 0; try { for (n = 0; n < 12; n++) localStorage.setItem("radar-last-l" + (n % 5 + 1) + "z" + n, big) } catch (e) {}
+      const filler = Object.keys(localStorage).filter(k => /^radar-last-.*z/.test(k)).length;
+      let full = false; try { localStorage.setItem("radar-test-big", "y".repeat(3 << 20)) } catch (e) { full = true } localStorage.removeItem("radar-test-big");
+      const a = window.radarTrk.load(), before = a.length;
+      const now = Date.now(), added = window.radarTrk.add([{ sym: "TEST", full: "TESTUSDT", dir: 1, st: "ready", rdy: now, price: 10, plan: { entry: 10, sl: 9, tp1: 12, tp2: 13, rr: 2 } }], "sr");
+      const after = window.radarTrk.load().length, left = Object.keys(localStorage).filter(k => /^radar-last-.*z/.test(k)).length;
+      return { filler, before, after, added, left }; });
+    ok(r.filler > 0 && r.added === 1 && r.after === r.before + 1 && r.left < r.filler, "trade enregistré malgré la mémoire pleine (" + JSON.stringify(r) + ")");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
   await test("P17", "Mise à jour du 17/11 : Levels, heure de la reco, périodes, cycle, temporalité, exposition, après sortie, actus, capital", async ok => {
     const L = last("ETHUSDT"), A = last("SOLUSDT");
     const tr = [{ id: "x1", sym: "ETH", full: "ETHUSDT", dir: 1, entry: L, qty: 1, sl: L * 0.98, tp: L * 1.04, t: NOW - 36e5 }, { id: "x2", sym: "SOL", full: "SOLUSDT", dir: -1, entry: A, qty: 10, sl: A * 1.02, tp: A * 0.95, t: NOW - 36e5 }];
