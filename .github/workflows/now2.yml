@@ -1,0 +1,33 @@
+name: Radar replay of the last days
+# 4/12/2026 (« toujours aucun trade proposé alors que le bitcoin est à 50 500 »): Radar (réglages actuels) and Avant les mémos replayed on
+# November and December up to today, 60 markets: every trade since 28/11 listed, to compare with what the app proposed.
+on:
+  push:
+    branches: [now2-run]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - { id: radar, o: '"prof":1,"big":1,"reb":7' }
+          - { id: noprof, o: '"big":1,"reb":7' }
+          - { id: base, o: '' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and replay
+        env: { START: "2026-11", END: "2026-12" }
+        run: |
+          node tools/backtest/fetch.js klines data 2>&1 | tail -3
+          mkdir -p out
+          for p in 0 1 2 3; do TAG=v42 node tools/backtest/ref.js data out 2 $p/4 '{"slsw":24,"slmode":"flag"${{ matrix.v.o && ',' || '' }}${{ matrix.v.o }}}' & done; wait
+          node -e '
+            const fs=require("fs");let a=[];fs.readdirSync("out").filter(f=>/^v42-\d+\.json$/.test(f)).forEach(f=>a.push(...JSON.parse(fs.readFileSync("out/"+f)).trades));
+            a.sort((x,y)=>x.t-y.t);const from=Date.parse("2026-11-28");const b=a.filter(t=>t.t>=from);
+            const last=a.length?new Date(a[a.length-1].t).toISOString():"none";
+            console.log("VARIANT ${{ matrix.v.id }} total",a.length,"since 28/11",b.length,"last trade",last,"sum since",b.reduce((s,t)=>s+t.r,0).toFixed(1));
+            b.forEach(t=>console.log("TRADE",new Date(t.t).toISOString().slice(0,16),t.sym,t.dir>0?"L":"S",t.r.toFixed(2),t.x?new Date(t.x).toISOString().slice(5,16):""));
+            const cut=Math.max(...a.map(t=>t.t),0);'
+          ls data | head -3; node -e 'const fs=require("fs");const i=JSON.parse(fs.readFileSync("data/index.json"));console.log("SYMBOLS",Object.keys(i.symbols).length)'
