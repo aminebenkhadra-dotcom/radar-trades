@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and replay
-        env: { START: "2026-11", END: "2026-12" }
+        env: { START: "2026-10", END: "2026-12" }
         run: |
           node tools/backtest/fetch.js klines data 2>&1 | tail -3
           mkdir -p out
