@@ -15,6 +15,8 @@ jobs:
           - { id: radar, o: '"prof":1,"big":1,"reb":7' }
           - { id: noprof, o: '"big":1,"reb":7' }
           - { id: base, o: '' }
+          - { id: sr, o: '"sr":1' }
+          - { id: ema, o: '"ema":1' }
     steps:
       - uses: actions/checkout@v4
       - name: Fetch and replay
@@ -30,4 +32,5 @@ jobs:
             console.log("VARIANT ${{ matrix.v.id }} total",a.length,"since 28/11",b.length,"last trade",last,"sum since",b.reduce((s,t)=>s+t.r,0).toFixed(1));
             b.forEach(t=>console.log("TRADE",new Date(t.t).toISOString().slice(0,16),t.sym,t.dir>0?"L":"S",t.r.toFixed(2),t.x?new Date(t.x).toISOString().slice(5,16):""));
             const cut=Math.max(...a.map(t=>t.t),0);'
+          node -e 'const L=require("./tools/backtest/lib.js");const B=L.loadSymbol("data","BTCUSDT");console.log("LASTCANDLE",new Date(B.m15[B.m15.length-1].t*(B.m15[B.m15.length-1].t<1e11?9e5:1)).toISOString(),B.m15.length)' || true
           ls data | head -3; node -e 'const fs=require("fs");const i=JSON.parse(fs.readFileSync("data/index.json"));console.log("SYMBOLS",Object.keys(i.symbols).length)'
