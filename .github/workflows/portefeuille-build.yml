@@ -1,0 +1,57 @@
+name: Radar Portefeuille · APK
+# Separate app (package com.amine.radarportefeuille, mémo 6): spot portfolio follow-up, public prices only, never an order. Checks first, then an unsigned build, then the 2026 signing key of Radar Trades.
+# Published as a release tagged portefeuille-v<run>, never marked "latest", so the Radar Trades download link does not change.
+on:
+  push:
+    branches: [main]
+    paths: ["portefeuille/**", "tools/portefeuille/**", "tests/portefeuille/**", ".github/workflows/portefeuille-build.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Page up to date, import totals, page tests
+        run: |
+          set -o pipefail
+          node tools/portefeuille/build.js --check
+          pip install --quiet openpyxl
+          mkdir -p "$RUNNER_TEMP/pw" && (cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --silent playwright@1 && npx playwright install --with-deps chromium >/dev/null)
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/portefeuille/run.js 2>&1 | tee tests.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build (unsigned)
+        run: gradle :portefeuille:assembleRelease --no-daemon 2>&1 | tail -20
+      - name: Sign and verify
+        env:
+          RADAR_SIGNING_KEY: ${{ secrets.RADAR_SIGNING_KEY }}
+        run: |
+          set -eo pipefail
+          [ -n "$RADAR_SIGNING_KEY" ] || { echo "::error::Secret RADAR_SIGNING_KEY absent"; exit 1; }
+          umask 077 && mkdir -p "$RUNNER_TEMP/sign" && echo "$RADAR_SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/sign/new.p12"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 portefeuille/build/outputs/apk/release/portefeuille-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/sign/new.p12" --ks-key-alias radar2026 --ks-pass pass:radar-trades-signing --out radar-portefeuille.apk aligned.apk
+          rm -rf "$RUNNER_TEMP/sign"
+          "$BT/apksigner" verify -v --print-certs radar-portefeuille.apk 2>&1 | tee signature.txt
+          "$BT/aapt2" dump badging radar-portefeuille.apk | head -2 | tee -a signature.txt
+          sha256sum radar-portefeuille.apk | tee -a signature.txt
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf 'Radar Portefeuille, build %s, révision %s.\n\nTests : %s\n\nInstallation : télécharge radar-portefeuille.apk puis ouvre-le. Appli séparée : elle s'"'"'installe à côté de Radar Trades, sans rien y changer.\n' \
+            "${{ github.run_number }}" "$GITHUB_SHA" "$(tail -1 tests.txt)" > notes.txt
+          gh release create "portefeuille-v${{ github.run_number }}" radar-portefeuille.apk signature.txt tests.txt \
+            --title "Radar Portefeuille · build ${{ github.run_number }}" --notes-file notes.txt --latest=false
