@@ -230,7 +230,7 @@ function vPf(){var L=SYMS.map(coinStats).filter(function(x){return x.q>0||x.line
   var s='<div class="seg" role="group">'+[["val","Valeur"],["pnl","Gain ou perte"],["next","Prochain palier"]].map(function(x){return'<button type="button" data-sort="'+x[0]+'" aria-pressed="'+(sortBy===x[0])+'">'+x[1]+"</button>"}).join("")+"</div>";
   s+=L.map(function(x){var c=color(x),w=x.next!==null&&isFinite(x.p)?Math.max(2,Math.min(100,x.p/x.next*100)):100;
     return'<button type="button" class="coin '+c+'" data-coin="'+esc(x.sym)+'"><div class="r1"><b>'+esc(x.sym)+'</b><span class="sub">'+qty(x.q)+'</span><span class="v">'+(x.val===null?"–":usd(x.val,0))+"</span></div>"
-      +'<div class="r2"><span>PRU '+(x.avg?px(x.avg):"–")+"</span><span>prix "+px(x.p)+'</span><span class="'+((x.pnl||0)>=0?"pos":"neg")+'">'+(x.pnl===null?"–":sgnU(x.pnl,0)+" · "+sgn(x.pct,1)+" %")+"</span></div>"
+      +'<div class="r2"><span>PRU '+(x.avg?pru(x.avg):"–")+"</span><span>prix "+px(x.p)+'</span><span class="'+((x.pnl||0)>=0?"pos":"neg")+'">'+(x.pnl===null?"–":sgnU(x.pnl,0)+" · "+sgn(x.pct,1)+" %")+"</span></div>"
       +'<div class="nx"><span>'+(x.reached.length||x.hit?"Palier atteint":x.next!==null?"Prochain palier P"+x.nextTier+" · "+px(x.next):"Toutes les lignes vendues")+"</span><b>"+(x.reached.length||x.hit?"à traiter":x.dist!==null?"encore "+sgn(x.dist,1)+" %":"")+"</b></div>"
       +(x.next!==null&&!(x.reached.length||x.hit)?'<div class="bar"><i style="width:'+w.toFixed(1)+'%"></i></div>':"")+"</button>"}).join("");
   return s+'<div class="sub">Vert : un palier est atteint · orange : à moins de 10 % · gris : plus loin.</div>'}
