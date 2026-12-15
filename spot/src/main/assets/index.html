@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none';">
+<title>Radar Spot</title>
+<style>
+:root{
+  --bg:#0F1316;--card:#171D22;--card2:#1F272E;--line:#2A333B;--text:#EEF2F4;--mute:#93A2AD;--faint:#5E6B76;
+  --acc:#F0B90B;--pos:#34D399;--neg:#F87171;--warn:#FBBF24;--blue:#60A5FA;
+  --r1:22px;--r2:16px;--r3:10px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Roboto,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:var(--r3);padding:11px 12px;width:100%;min-width:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto}
+.head{display:flex;align-items:center;gap:12px;padding:16px 0 8px}
+.head h1{font-size:22px;font-weight:700;margin:0;flex:1;letter-spacing:-.3px}
+.head h1 i{font-style:normal;color:var(--acc)}
+.back{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--mute);flex:none}
+.back[hidden]{display:none}
+.sub{font-size:13px;color:var(--mute)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:var(--warn)}
+.card{background:var(--card);border-radius:var(--r2);padding:14px;margin:10px 0}
+.hero{background:radial-gradient(120% 140% at 0% 0%,#2A2410 0%,var(--card) 58%);border-radius:var(--r1);padding:18px;margin-top:6px}
+.hero .lbl{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.hero .big{font-size:44px;font-weight:300;letter-spacing:-1.5px;line-height:1.05;margin:2px 0}
+.hero .row{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.gauge{height:12px;border-radius:7px;background:var(--card2);overflow:hidden;display:flex;margin:8px 0 6px}
+.gauge i{display:block;height:100%}
+.gauge .c{background:var(--pos)}.gauge .v{background:var(--blue)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.kpis div{background:var(--card);border-radius:var(--r3);padding:10px}
+.kpis b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpis span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.btn{display:block;width:100%;background:var(--acc);color:#1A1400;font-weight:700;border-radius:var(--r2);padding:13px;margin:10px 0;text-align:center}
+.btn.ghost{background:var(--card);color:var(--text);font-weight:600}
+.btn.small{display:inline-block;width:auto;padding:9px 14px;margin:4px 6px 4px 0;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.tile{background:var(--card);border-radius:var(--r2);padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:84px}
+.tile svg{width:22px;height:22px;color:var(--acc)}
+.tile b{font-size:15px}.tile span{font-size:12px;color:var(--mute)}
+.seg{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.seg button{background:var(--card);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#1A1400;font-weight:600}
+.coin{display:block;width:100%;text-align:left;background:var(--card);border-radius:var(--r2);padding:13px 14px;margin:8px 0;border-left:4px solid var(--faint)}
+.coin.pos{border-left-color:var(--pos)}.coin.warn{border-left-color:var(--warn)}
+.coin .r1{display:flex;align-items:baseline;gap:10px}.coin .r1 b{font-size:17px}.coin .r1 .v{margin-left:auto;font-size:17px;font-weight:600}
+.coin .r2{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--mute);margin-top:3px}
+.coin .nx{margin-top:8px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.bar{height:5px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--pos))}
+.coin.pos .nx b{color:var(--pos)}.coin.warn .nx b{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{color:var(--mute);font-weight:500;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.st{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;background:var(--card2);color:var(--mute)}
+.st.hit{background:rgba(52,211,153,.18);color:var(--pos)}.st.protected{background:rgba(96,165,250,.18);color:var(--blue)}.st.sold{background:rgba(240,185,11,.16);color:var(--acc)}.st.slhit{background:rgba(248,113,113,.18);color:var(--neg)}
+form .f{margin:10px 0}form label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prev{background:var(--card2);border-radius:var(--r3);padding:12px;font-size:14px;margin:10px 0}
+.prev div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.ln{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;background:var(--card);border-radius:var(--r3);padding:9px 11px;margin:6px 0;font-size:13px}
+.ln input{width:20px;height:20px;padding:0}
+.ln .g{text-align:right;font-weight:600}
+.grp{background:var(--card);border-radius:var(--r2);margin:8px 0;overflow:hidden}
+.grp summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 14px;cursor:pointer}
+.grp summary::-webkit-details-marker{display:none}
+.grp .body{padding:0 14px 12px}
+.hbox{background:var(--card2);border-radius:var(--r3);padding:11px 12px;font-size:13.5px;margin:8px 0}
+.hbox.ok{border-left:3px solid var(--pos)}.hbox.warn{border-left:3px solid var(--warn)}
+.empty{text-align:center;color:var(--mute);padding:28px 10px}
+svg.ch{width:100%;height:auto;display:block}
+.ch .gl{stroke:var(--line);stroke-width:1}.ch .tx{fill:var(--mute);font-size:9px}
+.tx-it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.tx-it .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+.ic.buy{background:rgba(96,165,250,.18);color:var(--blue)}.ic.sell{background:rgba(52,211,153,.18);color:var(--pos)}.ic.apport{background:rgba(240,185,11,.16);color:var(--acc)}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--card2);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;font-size:14px;z-index:9;max-width:528px;margin:0 auto}
+.toast[hidden]{display:none}
+@media (max-width:360px){.hero .big{font-size:36px}.kpis b{font-size:14px}}
+/* ---------- Radar Spot · Marché et outils (styles repris de Radar Trades, aux couleurs de l'appli) ---------- */
+.tiles.mkt .tile svg{color:var(--blue)}
+.secth{margin:18px 2px 2px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.trh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mk .card.tr{display:flex;flex-direction:column;gap:9px}
+.cap{font-size:11px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.sym{font-weight:700;font-size:17px}
+.gbig{font-weight:800;font-size:27px;line-height:1.1;letter-spacing:-.3px}
+.gbig span{font-family:ui-monospace,monospace;font-size:17px;font-weight:600}
+.gbig.pos{color:var(--pos)}.gbig.neg{color:var(--neg)}.gbig.alt{color:#6aa7ff}.gbig.btc{color:var(--acc)}
+.mk .gauge{position:relative;display:block;overflow:visible;height:12px;border-radius:6px;margin:6px 0 0;background:linear-gradient(to right,var(--neg) 0,rgba(248,113,113,.15) 30%,var(--line) 42%,var(--line) 58%,rgba(52,211,153,.15) 70%,var(--pos) 100%)}
+.mk .gauge i{position:absolute;top:-5px;width:5px;height:22px;border-radius:3px;background:var(--text);transform:translateX(-2px);box-shadow:0 0 0 2px var(--card)}
+.raill{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-family:ui-monospace,monospace;color:var(--mute)}
+.side{font-weight:600;font-size:14px;color:var(--mute)}.side.up{color:var(--pos)}.side.dn{color:var(--neg)}
+.flip{font-size:12.5px;color:var(--mute)}.flip b{color:var(--text);font-family:ui-monospace,monospace}
+.pil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pil.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pil div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.pil span{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.pil b{font-size:15px;display:block;color:var(--acc)}.pil.four b{color:var(--text)}.pil b.pos{color:var(--pos)}.pil b.neg{color:var(--neg)}
+.pil .hi{border-color:var(--pos)}.pil .hi b{color:var(--pos)}.pil .lo b{color:var(--neg)}
+.pil small{display:block;color:var(--mute);font-size:11px;font-weight:400}.pil b em{font-style:normal}
+.funnel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.funnel div{background:var(--card);border-radius:10px;padding:8px 9px;min-width:0;position:relative}
+.mk .card .funnel div{background:var(--card2)}
+.funnel b{display:block;font-family:ui-monospace,monospace;font-size:15px;font-weight:600}
+.funnel b.pos{color:var(--pos)}.funnel b.neg{color:var(--neg)}
+.funnel span{font-size:10.5px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;overflow-wrap:anywhere}
+.funnel.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.track{position:relative;height:4px;border-radius:2px;margin-top:6px}
+.track i{position:absolute;top:-3px;width:3px;height:10px;border-radius:1px;background:var(--acc);transform:translateX(-1px)}
+.fgt{background:linear-gradient(to right,rgba(248,113,113,.35) 0 40%,var(--line) 40% 60%,rgba(52,211,153,.35) 60% 100%)}
+.mcv{width:100%;height:150px;display:block;background:var(--card2);border-radius:10px;margin-top:6px}.mcv.tall{height:240px}
+.spr{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr .7fr;gap:6px;font-size:13px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.spr>span,.spr>b{white-space:nowrap;min-width:0}.spr.hd{border-top:0;color:var(--mute);font-size:11.5px;padding-bottom:0}.spr small{display:block;color:var(--mute);font-size:11px}
+.why{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.why li{display:flex;gap:8px}.why li::before{content:"✓";color:var(--pos);font-weight:700;flex:none}
+.why li.no::before{content:"✕";color:var(--neg)}.why li.mid::before{content:"~";color:var(--acc)}
+.cyl{position:relative;display:flex;height:16px;border-radius:8px;overflow:visible;margin-top:10px}
+.cyl i{display:block;height:100%}.cyl i:first-child{border-radius:8px 0 0 8px}.cyl i:nth-child(5){border-radius:0 8px 8px 0}
+.c-a{background:rgba(52,211,153,.34)}.c-t{background:rgba(240,185,11,.42)}.c-b{background:rgba(248,113,113,.34)}.c-l{background:var(--card2);box-shadow:inset 0 0 0 1px var(--line)}.c-p{background:rgba(52,211,153,.2)}
+.cyl u{position:absolute;top:1px;width:2px;height:14px;background:var(--text);opacity:.55}
+.cyl u.ath{top:-3px;height:22px;width:3px;background:var(--acc);opacity:1}
+.cyl b{position:absolute;top:-6px;width:6px;height:28px;border-radius:3px;background:var(--text);transform:translateX(-3px);box-shadow:0 0 0 2px var(--card)}
+.cyll{display:flex;justify-content:space-between;font-family:ui-monospace,monospace;font-size:10.5px;color:var(--mute)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--mute)}
+.legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend2 i.mk{background:var(--text)}.legend2 i.mk.hist{background:var(--mute);width:3px}
+.cyd{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.cyd i{width:12px;height:12px;border-radius:3px;display:block}.cyd small{display:block;color:var(--mute);font-size:12px}
+.cyd>span:last-child{text-align:right;color:var(--mute)}.cyd.on b{color:var(--acc)}.cyd.past{opacity:.55}
+.ind{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.ind b{font-family:ui-monospace,monospace;font-weight:600;text-align:right}.ind b.pos{color:var(--pos)}.ind b.neg{color:var(--neg)}
+.ind small{grid-column:1/-1;color:var(--mute);font-size:11.5px}
+.agauge{position:relative;height:14px;border-radius:7px;background:linear-gradient(to right,var(--acc) 0 25%,var(--line) 25% 75%,#6aa7ff 75% 100%)}
+.agauge i{position:absolute;top:-5px;width:6px;height:24px;border-radius:3px;background:var(--text);transform:translateX(-3px);box-shadow:0 0 0 2px var(--card)}
+.agl{position:relative;height:15px;font-family:ui-monospace,monospace;font-size:11px;color:var(--mute)}
+.agl span{position:absolute;top:0;transform:translateX(-50%)}.agl span:first-child{left:0;transform:none}.agl span:last-child{right:0;transform:none}
+.tf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tf.one{grid-template-columns:1fr}
+.tfr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;font-size:13px;padding:4px 0}
+.tfr b{font-size:14px}.tfr span{font-family:ui-monospace,monospace;font-size:12.5px;font-weight:600}
+.tfr i{grid-column:1/-1;display:block;height:5px;border-radius:3px;min-width:3px}.tfr i.pos{background:var(--pos)}.tfr i.neg{background:var(--neg)}
+.nw{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.nw>b{font-size:15px;font-weight:600;line-height:1.3}.nwh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:3px 7px;background:var(--card2);color:var(--mute)}
+.pill.hot{background:rgba(248,113,113,.16);color:var(--neg)}.pill.my{background:rgba(52,211,153,.16);color:var(--pos)}
+.askf{display:flex;gap:8px;align-items:center;margin:6px 0}.askf .btn{margin:0;flex:none}
+.score{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700;border:3px solid currentColor;flex:none}
+.score.pos{color:var(--pos)}.score.warn{color:var(--warn)}.score.neg{color:var(--neg)}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card2);border-radius:var(--r3);padding:9px 11px;border:1px solid transparent}
+.opt[aria-pressed=true]{border-color:var(--acc)}.opt small{display:block;color:var(--mute);font-size:12px}
+.oa{text-align:right}.oa b{font-family:ui-monospace,monospace}.oa i{display:block;height:4px;border-radius:2px;background:var(--pos);margin:4px 0 0 auto}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><button type="button" class="back" id="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><h1 id="title">Radar <i>Spot</i></h1></div>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+var RP_LINES=[[3,"TAO","2025-07-28","achat",400,1,3,456],[4,"TAO","2025-08-13","achat",394.71659999999997,0.6417,3,456],[5,"TAO","2025-08-13","achat",396,0.35829999999999995,3,456],[6,"TAO","2025-07-29","achat",390,1,3,456],[7,"TAO","2025-07-30","achat",370,1,3,456],[8,"TAO","2025-07-30","achat",350,1,2,437],[9,"TAO","2025-08-19","achat",350,1,2,437],[10,"TAO","2025-09-15","achat",350,1,3,456],[11,"TAO","2025-08-20","achat",340,1,2,437],[12,"TAO","2025-08-23","achat",345,1,2,437],[13,"TAO","2025-08-29","achat",330,1,2,437],[14,"TAO","2025-08-26","achat",325,1,1,373],[15,"TAO","2025-09-01","achat",315,2,1,373],[16,"TAO","2025-09-01","achat",305,1,1,373],[17,"TAO","2025-09-01","achat",1,0.3,1,373],[18,"TAO","2025-09-25","achat",300,1,1,373],[20,"AVAX","","achat",33.41816338,23.40044816,3,48.5],[21,"AVAX","2025-07-15","achat",22.78,6.6,1,40.4],[22,"AVAX","2025-07-20","achat",25.2,10,3,48.5],[23,"AVAX","2025-07-29","achat",24,10,2,44.4],[24,"AVAX","2025-07-30","achat",23.5,20,2,44.4],[25,"AVAX","2025-10-11","achat",21.5,10,1,40.4],[26,"AVAX","2025-10-17","achat",20,10,1,40.4],[27,"AVAX","2025-10-17","achat",0.001,4.33,1,40.4],[28,"AVAX","2025-08-19","achat",23.1,10,2,44.4],[29,"AVAX","2025-09-01","achat",23,10,1,40.4],[31,"SOL","","achat",193,1,1,225],[32,"SOL","","achat",193,1,1,225],[33,"SOL","","achat",150,1,1,225],[34,"SOL","","achat",296.09468519573306,10.046277777777778,3,277],[35,"SOL","","achat",296.09468519573306,0.0462777777778,3,277],[36,"SOL","","achat",185,1,1,225],[37,"SOL","","achat",1,0.53,1,225],[38,"SOL","","achat",193,1,2,260],[39,"SOL","","achat",85,0.954,1,225],[41,"LINK","","achat",19,10,3,26.37],[42,"LINK","","achat",16,10,1,22.73],[43,"LINK","","achat",18.9,10,3,26.37],[44,"LINK","","achat",15,10,1,22.73],[45,"LINK","","achat",17,20,2,25.26],[47,"RENDER","","achat",6.16553694,169.00393408,3,9.58],[48,"RENDER","2025-07-25","achat",4.2,50,3,9.58],[49,"RENDER","2025-07-29","achat",4,100,2,8.3],[50,"RENDER","2025-09-15","achat",4,100,3,9.58],[51,"RENDER","2025-09-15","achat",3.9,100,2,8.3],[52,"RENDER","2025-09-15","achat",3.8,100,2,8.3],[53,"RENDER","2025-07-31","achat",3.7,50,2,8.3],[54,"RENDER","2025-09-01","achat",3.35,100,2,8.3],[55,"RENDER","2025-10-08","achat",3.24,100,1,7.09],[56,"RENDER","","earn",0.01,5.81,1,7.09],[57,"RENDER","","achat",2.9,130.99,1,7.09],[58,"RENDER","2025-10-10","achat",2.5,100,1,7.09],[60,"SEI","","achat",0.7,300,3,0.327],[61,"SEI","","achat",0.65,200,3,0.327],[62,"SEI","","achat",0.52,200,3,0.327],[63,"SEI","","achat",0.4,800,3,0.327],[64,"SEI","2025-07-25","achat",0.33,500,3,0.327],[65,"SEI","2025-07-29","achat",0.3,1500,3,0.327],[66,"SEI","2025-08-20","achat",0.29,1500,2,0.3],[67,"SEI","2025-09-25","achat",0.285,2000,2,0.3],[68,"SEI","","earn",0.01,194.25,1,0.27],[69,"SEI","","achat",0.27433198,1000,1,0.27],[70,"SEI","2025-10-10","achat",0.27,2000,1,0.27],[71,"SEI","2025-10-11","achat",0.2,1000,1,0.27],[73,"INJ","","achat",15.90438896,41.93810912,3,40.6],[74,"INJ","2025-07-20","achat",15,10,3,40.6],[75,"INJ","2025-07-26","achat",14,40,2,34.7],[76,"INJ","2025-07-25","achat",13.5,20,2,34.7],[77,"INJ","2025-07-26","achat",13,40,1,30.1],[78,"INJ","2025-07-30","achat",12.5,20,1,30.1],[79,"INJ","2025-10-11","achat",11.5,10,1,30.1],[80,"INJ","","earn",0.01,5,1,30.1],[81,"INJ","","achat",12.7,8.06,1,30.1],[82,"INJ","2025-09-15","achat",14,20,3,40.6],[83,"INJ","2025-09-24","achat",12,10,1,30.1],[85,"ONDO","2025-09-07","achat",0.9,200,2,0.464],[86,"ONDO","2025-09-06","achat",1,200,3,0.488],[87,"ONDO","2025-09-06","achat",1.05,200,3,0.488],[88,"ONDO","2025-09-06","achat",0.92,200,2,0.464],[89,"ONDO","","earn",0.01,3.8,1,0.395],[90,"ONDO","2025-10-11","achat",0.75,400,1,0.395],[91,"ONDO","2025-10-10","achat",0.85,200,2,0.464],[93,"ETHFI","","achat",4.111,35,3,1.23],[94,"ETHFI","2025-06-18","achat",1.15,100,3,1.23],[95,"ETHFI","2025-08-01","achat",1.13,200,3,1.23],[96,"ETHFI","2025-08-29","achat",1.1,100,2,1.2],[97,"ETHFI","2025-08-01","achat",1.05,100,2,1.2],[98,"ETHFI","","earn",0.01,7.35,1,1.05],[99,"ETHFI","2025-06-18","achat",1,165,1,1.05],[100,"ETHFI","2025-09-01","achat",1,300,1,1.05],[102,"ARB","","achat",1.45,100,3,0.658],[103,"ARB","","achat",0.405,450,2,0.615],[104,"ARB","","achat",1.4,100,3,0.658],[105,"ARB","2025-10-11","achat",0.31,800,1,0.526],[106,"ARB","","earn",0.01,3.83,1,0.526],[107,"ARB","","achat",1.1774,50,3,0.658],[108,"ARB","","achat",0.48,500,3,0.658],[110,"CELO","","achat",1.09,100,3,0.61],[111,"CELO","","achat",1.05,100,3,0.61],[112,"CELO","","achat",0.8,150,3,0.61],[113,"CELO","","achat",0.55909371,950,3,0.61],[114,"CELO","","earn",0.001,242,1,0.517],[115,"CELO","","achat",0.3,700,2,0.562],[116,"CELO","2025-09-15","achat",0.31,1000,2,0.562],[117,"CELO","2025-09-15","achat",0.255,1000,1,0.517],[118,"CELO","2025-10-10","achat",0.24,1000,1,0.517],[120,"FET","","achat",2.0749729369022005,131.18975922953462,3,1.46],[121,"FET","","achat",2.3558241269370486,43.2969502407705,3,1.46],[122,"FET","","achat",1.6,75.51329052969487,3,1.46],[123,"FET","","achat",1.3,250,3,1.46],[124,"FET","","achat",0.911416,393.89257877,3,1.46],[125,"FET","","achat",1.2,300,3,1.46],[126,"FET","2025-07-20","achat",0.8,300,3,1.46],[127,"FET","2025-07-15","achat",0.7,106.11,2,1.25],[128,"FET","2025-07-16","achat",0.77,200,2,1.25],[129,"FET","2025-08-13","achat",0.744,500,2,1.25],[130,"FET","2025-07-25","achat",0.73,200,2,1.25],[131,"FET","2025-07-25","achat",0.001,144,1,0.97],[132,"FET","2025-07-29","achat",0.7,200,2,1.25],[133,"FET","2025-08-01","achat",0.65,300,2,1.25],[134,"FET","2025-08-25","achat",0.63,300,1,0.97],[135,"FET","2025-08-29","achat",0.64,200,1,0.97],[136,"FET","2025-09-01","achat",0.6,1000,1,0.97],[138,"PORTAL","","achat",1.13,100,3,0.123],[139,"PORTAL","","achat",0.75,140,3,0.123],[140,"PORTAL","","achat",0.456,250,3,0.123],[141,"PORTAL","","achat",0.4444,160,3,0.123],[142,"PORTAL","","achat",0.3,950,3,0.123],[143,"PORTAL","","achat",0.18478255,736.00021718,3,0.123],[144,"PORTAL","2025-07-29","achat",0.05,7000,2,0.1],[145,"PORTAL","2025-10-10","achat",0.034,4000,1,0.083],[146,"PORTAL","","earn",0.0001,1729,1,0.083],[147,"PORTAL","","achat",0.03,2664,1,0.083],[148,"PORTAL","2025-09-15","achat",0.05,4000,3,0.123],[150,"ALT","","achat",0.655,1500,3,0.0475],[151,"ALT","","achat",0.35,750,3,0.0475],[152,"ALT","","achat",0.33,350,3,0.0475],[153,"ALT","","achat",0.32,400,3,0.0475],[154,"ALT","","achat",0.18,1000,3,0.0475],[155,"ALT","","achat",0.17,1000,3,0.0475],[156,"ALT","","achat",0.16,1000,3,0.0475],[157,"ALT","","achat",0.1595,1000,3,0.0475],[158,"ALT","","achat",0.149,1000,3,0.0475],[159,"ALT","","achat",0.05122802,858.90481498,3,0.0475],[160,"ALT","2025-08-11","achat",0.036,5000,3,0.0475],[161,"ALT","","earn",0.00001,1947,1,0.034],[162,"ALT","","achat",0.03466,1141,2,0.0433],[163,"ALT","2025-07-25","achat",0.034,10000,2,0.0433],[164,"ALT","2025-08-23","achat",0.0327,2000,1,0.034],[165,"ALT","","achat",0.0265,8000,1,0.034]];
+var RP_HIST=[{"d":"2026-12-02","tot":11128.15,"cap":37553.57,"by":{"TAO":2809.08,"AVAX":752.75,"SOL":1215.89,"LINK":548.1,"RENDER":1441.97,"SEI":415.19,"INJ":1387.79,"ONDO":400.5,"ETHFI":459.75,"ARB":237.25,"CELO":312.48,"FET":667.81,"PORTAL":279.43,"ALT":200.14}},{"d":"2026-12-03","tot":10628.43,"cap":37553.57,"by":{"TAO":2706.57,"AVAX":721.65,"SOL":1139.14,"LINK":521.82,"RENDER":1396.63,"SEI":384.63,"INJ":1413.44,"ONDO":378.6,"ETHFI":459.55,"ARB":239.66,"CELO":297.12,"FET":565.64,"PORTAL":245.1,"ALT":158.87}}];
+/* ---------- Radar Spot (15/12/2026) : l'appli du portefeuille spot d'Amine. Tout Radar Portefeuille (mémo 6 du 06/12/2026, à la place
+   du fichier Excel « Dashboard Portefeuille CRPT ») et les outils de marché de Radar Trades qui servent en spot, sans rien de ce qui touche
+   aux futures. Aucun trading : l'appli lit des données publiques (Binance Spot sans clé, CoinGecko, DefiLlama, OKX, actualités) et ne passe
+   jamais d'ordre. Toutes les données restent sur le téléphone ---------- */
+var NATIVE=!!(window.Android&&typeof Android.notify==="function"),BG=/[?&]bg=1/.test(location.search);
+var K="rp-data",D=null,SYMS=[];
+var PAL_END=Date.parse("2029-10-01T00:00:00Z");
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var NF={};function fr(v,d){d=d==null?2:d;var k=d;if(!NF[k])NF[k]=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});return isFinite(v)?NF[k].format(v):"–"}
+function usd(v,d){return fr(v,d==null?(Math.abs(v)>=1000?0:2):d)+" $"}
+function sgn(v,d){return(v>0?"+":v<0?"−":"")+fr(Math.abs(v),d)}
+function sgnU(v,d){return(v>0?"+":v<0?"−":"")+usd(Math.abs(v),d)}
+/* a price as the file writes it: 373 $, 0,123 $ (no trailing zeros) */
+function px(v){if(!isFinite(v))return"–";var t=String(+(+v).toPrecision(6)),d=t.indexOf(".")>=0?Math.min(8,t.split(".")[1].length):0;return fr(v,d)+" $"}
+/* an average cost: 2 decimals from 1 $ up */
+function pru(v){return v>=1?fr(v,2)+" $":px(v)}
+function qty(q){var t=String(+(+q).toPrecision(8)),d=t.indexOf(".")>=0?Math.min(4,t.split(".")[1].length):0;return fr(q,d)}
+function num(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,"").replace(",",".");return s===""?NaN:+s}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dfr(s){if(!s)return"–";var p=String(s).slice(0,10).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:s}
+function hm(t){var d=new Date(t);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},3500)}
+
+/* ---------- données ---------- */
+function init(){var lines=RP_LINES.map(function(l){return{id:"L"+l[0],sym:l[1],line:l[0],date:l[2],orig:l[3],buy:l[4],qty:l[5],tier:l[6],sell:l[7],st:"armed",fee:0}});
+  return{v:1,lines:lines,tx:[],hist:RP_HIST.map(function(h){return JSON.parse(JSON.stringify(h))}),cashed:0,set:{fut:9700,rate:10,madGoal:60000,alerts:true},px:{},pxAt:0,last:{},port:{},fng:null,seq:1}}
+function load(){var o=null;try{o=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}if(!o||!Array.isArray(o.lines)){o=init();try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+  o.set=o.set||{fut:9700,rate:10,madGoal:60000,alerts:true};o.px=o.px||{};o.last=o.last||{};o.port=o.port||{};o.tx=o.tx||[];o.hist=o.hist||[];D=o;
+  SYMS=[];D.lines.forEach(function(l){if(SYMS.indexOf(l.sym)<0)SYMS.push(l.sym)});return D}
+function save(){try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){toast("Enregistrement impossible : mémoire du téléphone pleine.");return false}}
+/* every change re-reads the stored data first: the background copy of the page may have written meanwhile */
+function mut(fn){load();var r=fn(D);save();return r}
+function held(l){return l.st!=="sold"}
+function capital(){return D.lines.reduce(function(s,l){return s+l.buy*l.qty+(l.fee||0)},0)}
+function goal(){return capital()+(+D.set.fut||0)}
+function coinStats(sym){var L=D.lines.filter(function(l){return l.sym===sym}),H=L.filter(held),q=0,c=0;H.forEach(function(l){q+=l.qty;c+=l.buy*l.qty+(l.fee||0)});
+  var p=D.px[sym],val=isFinite(p)?q*p:null,arm=H.filter(function(l){return l.st==="armed"}),reached=isFinite(p)?arm.filter(function(l){return p>=l.sell}):[],next=null;
+  var up=arm.filter(function(l){return!isFinite(p)||l.sell>p}).map(function(l){return l.sell});if(up.length)next=Math.min.apply(null,up);
+  var nl=next===null?[]:arm.filter(function(l){return l.sell===next});
+  return{sym:sym,lines:L,held:H,q:q,cost:c,avg:q?c/q:null,p:p,val:val,pnl:val===null?null:val-c,pct:val===null||!c?null:(val/c-1)*100,next:next,nextTier:nl.length?nl[0].tier:null,
+    dist:next!==null&&isFinite(p)?(next/p-1)*100:null,reached:reached,hit:H.filter(function(l){return l.st==="hit"}).length,planned:H.reduce(function(s,l){return s+l.qty*l.sell},0)}}
+function totals(){var v=0,miss=0,c=0,pl=0;SYMS.forEach(function(s){var x=coinStats(s);if(x.q>0){if(x.val===null)miss++;else v+=x.val}c+=x.cost;pl+=x.planned});
+  var cap=capital(),g=goal(),cash=+D.cashed||0;return{val:v,miss:miss,costHeld:c,cap:cap,goal:g,cash:cash,pnl:v+cash-cap,pct:cap?(v+cash-cap)/cap*100:0,be:!miss&&cash+v>=g,planned:pl}}
+function color(x){if(x.reached.length||x.hit)return"pos";if(x.dist!==null&&x.dist<=10)return"warn";return""}
+
+/* ---------- prix Binance (API publique, sans clé) ---------- */
+function getJ(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function pairs(){return SYMS.map(function(s){return s+"USDT"})}
+function loadPrices(){return getJ("/api/v3/ticker/price?symbols="+encodeURIComponent(JSON.stringify(pairs()))).catch(function(){return getJ("/api/v3/ticker/price")}).then(function(a){
+  var m={};(Array.isArray(a)?a:[]).forEach(function(x){if(x&&x.symbol)m[x.symbol]=+x.price});
+  mut(function(d){SYMS.forEach(function(s){var p=m[s+"USDT"];if(p>0)d.px[s]=p});d.pxAt=Date.now()});return true})}
+/* one line a day in the value history: a second update the same day replaces the first */
+function snapshot(){return mut(function(d){var t=totals();if(t.miss)return false;var by={};SYMS.forEach(function(s){var x=coinStats(s);by[s]=+(x.val||0).toFixed(2)});
+  var row={d:today(),tot:+t.val.toFixed(2),cap:+t.cap.toFixed(2),by:by},i=d.hist.findIndex(function(h){return h.d===row.d});if(i>=0)d.hist[i]=row;else d.hist.push(row);
+  d.hist.sort(function(a,b){return a.d<b.d?-1:1});return true})}
+function update(){var b=$("upd");if(b){b.disabled=true;b.textContent="Mise à jour…"}
+  return loadPrices().then(function(){snapshot();return checkAlerts({})}).then(function(){toast("Prix mis à jour");render()},function(){toast("Prix non lus : vérifie la connexion.");render()})}
+
+/* ---------- alertes du plan de sortie (mémo 5) : ligne par ligne, sur les bougies depuis le contrôle précédent ---------- */
+function candles(pair,from,now){var gap=now-from,iv=gap>16*36e5?"15m":"1m",st=Math.max(from,now-999*(iv==="1m"?1:15)*6e4);
+  return getJ("/api/v3/klines?symbol="+pair+"&interval="+iv+"&startTime="+st+"&limit=1000").then(function(a){return(Array.isArray(a)?a:[]).map(function(k){return{t:+k[0],h:+k[2],l:+k[3],c:+k[4]}})})}
+function lines(g){var n=g.map(function(a){return a.line||"N"}).sort(function(x,y){return x-y});return n.length>1?"lignes "+n.slice(0,-1).join(", ")+" et "+n[n.length-1]:"ligne "+n[0]}
+function sumQ(g){return g.reduce(function(s,a){return s+a.qty},0)}
+function byPx(g,asc){var m={};g.forEach(function(a){(m[a.sell]=m[a.sell]||[]).push(a)});return Object.keys(m).map(Number).sort(function(x,y){return asc?x-y:y-x}).map(function(p){return m[p]})}
+function evalPair(d,sym,k,now){var ev=[];if(!k.length)return ev;d.px[sym]=k[k.length-1].c;
+  d.lines.forEach(function(a){if(a.sym!==sym||a.off)return;
+    if(a.st==="armed"){for(var i=0;i<k.length;i++){if(k[i].h>=a.sell){a.st="hit";a.hit={t:k[i].t,px:k[i].h};ev.push({k:"hit",a:a});break}}}
+    else if(a.st==="protected"&&a.sl>0){for(var j=0;j<k.length;j++){if(k[j].l<=a.sl){a.st="slhit";a.slHit={t:k[j].t,px:Math.min(a.sl,k[j].l)};ev.push({k:"sl",a:a});break}}}});
+  d.last[sym]=now;return ev}
+function portEv(d,fng,now){var ev=[],t=totals();
+  if(!d.port.be&&t.be){d.port.be={t:now,rest:Math.max(0,t.goal-t.cash)};ev.push({k:"be"})}
+  if(!d.port.cyc&&fng&&fng.run>=14){d.port.cyc={t:now};ev.push({k:"cyc"})}
+  if(!d.port.end&&now>=PAL_END){d.port.end={t:now};ev.push({k:"end"})}return ev}
+function above(){return D.lines.filter(function(a){var p=D.px[a.sym];return held(a)&&isFinite(p)&&p>a.buy})}
+function notify(ev){if(!ev.length)return;var by={};ev.forEach(function(e){var k=e.a?e.a.sym+e.k:e.k;(by[k]=by[k]||[]).push(e)});
+  Object.keys(by).forEach(function(k){var g=by[k],e=g[0],a=e.a,t,x,al=g.map(function(y){return y.a});
+    if(e.k==="hit"){var bp=byPx(al);t=a.sym+" a atteint "+px(bp[0][0].sell);
+      x=bp.length===1?"Pose un SL sur les "+lines(bp[0])+" ("+qty(sumQ(bp[0]))+" "+a.sym+") et laisse courir.":bp.map(function(b){return px(b[0].sell)+" : "+lines(b)+" ("+qty(sumQ(b))+" "+a.sym+")"}).join(" · ")+". Pose un SL sur ces lignes et laisse courir.";
+      if(bp.length===1&&bp[0].length===1)x="Pose un SL sur la "+lines(bp[0])+" ("+qty(a.qty)+" "+a.sym+") et laisse courir."}
+    else if(e.k==="sl"){t="SL "+a.sym+" "+lines(al)+" touché";x="Vérifie que la vente est passée (SL à "+px(a.sl)+")."}
+    else if(e.k==="be"){t="Break-even atteignable";x="Vends le reste à encaisser ("+usd(D.port.be.rest,0)+"), puis laisse courir le reste avec les SL."}
+    else{t=e.k==="cyc"?"Fin de cycle":"Date limite du plan";var n=above().length;x="Vends au marché tout ce qui est au-dessus de son prix de revient"+(n?" ("+n+" ligne"+(n>1?"s":"")+" au prix du jour).":".")}
+    try{if(NATIVE)Android.notify(t,x,"rp"+k)}catch(err){}})}
+function fngRead(){return getJ("/fng").then(function(j){var a=(j&&j.data)||[],run=0;for(var i=0;i<a.length;i++){if(+a[i].value>=85)run++;else break}return{v:a.length?+a[0].value:null,run:run}}).catch(function(){return null})}
+var busy=null;
+function checkAlerts(opt){if(busy)return busy;load();var now=Date.now(),syms=SYMS.filter(function(s){return D.lines.some(function(l){return l.sym===s&&!l.off&&(l.st==="armed"||l.st==="protected")})}),got={};
+  busy=Promise.all(syms.map(function(s){var from=D.last[s]||now-15*6e4;return candles(s+"USDT",from,now).then(function(k){got[s]=k}).catch(function(){})})).then(function(){return fngRead()}).then(function(f){
+    var ev=[];mut(function(d){Object.keys(got).forEach(function(s){ev=ev.concat(evalPair(d,s,got[s],now))});if(f)d.fng=f;ev=ev.concat(portEv(d,f,now));d.at=now});
+    if(!opt.quiet)notify(ev);busy=null;return ev},function(){busy=null;return[]});return busy}
+/* the background copy: alerts every check, the value line once a day */
+window.bgScan=function(){load();var t=today(),need=!D.hist.some(function(h){return h.d===t});
+  loadPrices().catch(function(){}).then(function(){if(need)snapshot();return checkAlerts({})}).then(function(ev){try{Android.done((ev&&ev.length?ev.length+" alerte(s)":"aucune alerte")+(need?" · valeur du jour notée":""))}catch(e){}},function(){try{Android.done("contrôle impossible")}catch(e){}})};
+window.rpSim=function(sym,price){return mut(function(d){var now=Date.now(),ev=evalPair(d,sym,[{t:now,h:price,l:price,c:price}],now);ev=ev.concat(portEv(d,d.fng,now));notify(ev);return ev})};
+
+/* ---------- graphiques ---------- */
+function chart(S,fmt,o){o=o||{};var W=320,H=o.h||150,all=[];S.forEach(function(s){s.v.forEach(function(x){if(x!==null&&isFinite(x))all.push(x)})});(o.hl||[]).forEach(function(h){all.push(h.v)});if(all.length<2)return'<div class="sub">Pas encore assez de points pour un graphique.</div>';
+  var lo=Math.min.apply(null,all),hi=Math.max.apply(null,all),pad=(hi-lo)*0.08||Math.abs(hi)*0.05||1;lo-=pad;hi+=pad;var n=Math.max.apply(null,S.map(function(s){return s.v.length})),X=function(i){return 40+(n>1?i/(n-1):0.5)*(W-46)},Y=function(v){return 8+(hi-v)/(hi-lo)*(H-26)};
+  var g=[0,0.5,1].map(function(f){var v=hi-(hi-lo)*f,y=Y(v);return'<line x1="40" x2="'+W+'" y1="'+y+'" y2="'+y+'" class="gl"/><text x="36" y="'+(y+3)+'" class="tx" text-anchor="end">'+fmt(v)+"</text>"}).join("");
+  var hl=(o.hl||[]).map(function(h){var y=Y(h.v);return'<line x1="40" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="'+h.c+'" stroke-width="1.2" stroke-dasharray="4 3"/>'+(h.t?'<text x="'+(W-2)+'" y="'+(y-3)+'" class="tx" text-anchor="end" fill="'+h.c+'">'+esc(h.t)+"</text>":"")}).join("");
+  var xl=(o.xl||[]).map(function(x){return'<text x="'+X(x.i)+'" y="'+(H-4)+'" class="tx" text-anchor="'+(x.i===0?"start":"end")+'">'+esc(x.t)+"</text>"}).join("");
+  return'<svg class="ch" viewBox="0 0 '+W+" "+H+'" role="img">'+g+hl+S.map(function(s){var d="",up=false;s.v.forEach(function(v,i){if(v===null||!isFinite(v)){up=false;return}d+=(up?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);up=true});
+    var dots=s.v.length<=3?s.v.map(function(v,i){return v===null?"":'<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="3" fill="'+s.c+'"/>'}).join(""):"";return'<path d="'+d+'" fill="none" stroke="'+s.c+'" stroke-width="2.2" stroke-linejoin="round"'+(s.dash?' stroke-dasharray="5 4"':"")+"/>"+dots}).join("")+xl+"</svg>"}
+function kfmt(v){return Math.abs(v)>=1000?fr(v/1000,1)+" k":fr(v,0)}
+
+/* ---------- écrans ---------- */
+var view="home",arg="",stack=[],sortBy="val",filt="",ICON={
+  pf:'<path d="M3 7.5h16a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7.5L15 3.5v4"/><path d="M17 14h.01"/>',buy:'<path d="M12 5v14M5 12h14"/>',sell:'<path d="M5 12h14"/><path d="M14 7l5 5-5 5"/>',
+  plan:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 3"/>',apport:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>'};
+ICON.mkt='<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>';ICON.cyc='<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>';ICON.news='<path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>';
+ICON.fund='<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>';ICON.earn='<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.6-1 1.4-2.5 1.4-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/>';
+ICON.sim='<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v4"/>';ICON.pvb='<path d="M9 7h5a2.5 2.5 0 0 1 0 5H9zM9 12h6a2.5 2.5 0 0 1 0 5H9zM9 5v14M11 5v2M11 17v2"/>';
+var TITLE={home:'Radar <i>Spot</i>',pf:"Portefeuille",coin:"",buy:"Ajouter un achat",sell:"Ajouter une vente",plan:"Plan de sortie",hist:"Historique",apport:"Apports",set:"Réglages"};
+function go(v,a){if(v!=="home")stack.push([view,arg]);view=v;arg=a||"";window.scrollTo(0,0);render()}
+window.goBack=function(){if(!stack.length){if(view==="home")return false;view="home";arg="";render();return true}var p=stack.pop();view=p[0];arg=p[1];render();return true};
+function render(){load();var mk=window.MK&&MK.views[view];$("back").hidden=view==="home";$("title").innerHTML=view==="coin"?esc(arg):mk?MK.titles[view]:TITLE[view];var el=$("view");
+  el.innerHTML=(mk||{home:vHome,pf:vPf,coin:vCoin,buy:vBuy,sell:vSell,plan:vPlan,hist:vHist,apport:vApport,set:vSet}[view]||vHome)();if(view==="buy")buyPrev();if(view==="sell")sellPrev();if(mk)MK.after(view)}
+
+function vHome(){var t=totals(),h=D.hist,last=h.length?h[h.length-1]:null,prev=null;
+  for(var i=h.length-1;i>=0;i--){if(last&&h[i].d<last.d){prev=h[i];break}}
+  var vari=prev&&!t.miss?t.val-prev.tot:null,pc=function(v){return Math.max(0,Math.min(100,v/t.goal*100))},pC=pc(t.cash),pV=t.miss?0:Math.min(100-pC,pc(t.val));
+  var s='<section class="hero"><div class="lbl">Valeur du portefeuille</div><div class="big">'+(t.miss&&!t.val?"–":usd(t.val,0))+"</div>"
+    +'<div class="row"><span class="'+(t.pnl>=0?"pos":"neg")+'">'+sgnU(t.pnl,0)+" · "+sgn(t.pct,1)+" %</span>"+(vari!==null?'<span class="'+(vari>=0?"pos":"neg")+'">'+sgnU(vari,0)+" depuis le "+dfr(prev.d)+"</span>":"")+'<span class="sub">≈ '+fr(t.val*D.set.rate,0)+" MAD</span></div>"
+    +'<div class="gauge" role="img" aria-label="Break-even"><i class="c" style="width:'+pC.toFixed(1)+'%"></i><i class="v" style="width:'+pV.toFixed(1)+'%"></i></div>'
+    +'<div class="leg"><span><i style="background:var(--pos)"></i>Encaissé '+usd(t.cash,0)+'</span><span><i style="background:var(--blue)"></i>Valeur '+usd(t.val,0)+"</span><span>Objectif "+usd(t.goal,0)+"</span></div>"
+    +'<div class="row" style="margin-top:8px"><span>Break-even : <b class="'+(t.be?"pos":"")+'">'+(t.miss?"prix à lire":t.be?"OUI":"NON")+"</b></span><span class=\"sub\">"+fr((t.cash+t.val)/t.goal*100,0)+" % de l'objectif</span></div></section>";
+  s+='<div class="kpis"><div><b>'+usd(t.cap,0)+"</b><span>investi</span></div><div><b>"+usd(t.cash,0)+"</b><span>encaissé</span></div><div><b>"+usd(t.planned,0)+"</b><span>ventes prévues</span></div></div>";
+  var vs=h.map(function(x){return x.tot}),cp=h.map(function(x){return x.cap});
+  s+='<div class="card"><div class="sub">Évolution de la valeur · <span style="color:var(--acc)">—</span> valeur · <span style="color:var(--faint)">- -</span> capital investi</div>'+chart([{v:cp,c:"#5E6B76",dash:1},{v:vs,c:"#F0B90B"}],kfmt,{xl:h.length>1?[{i:0,t:dfr(h[0].d).slice(0,5)},{i:h.length-1,t:dfr(h[h.length-1].d).slice(0,5)}]:[]})+"</div>";
+  s+='<button type="button" class="btn" id="upd">Mettre à jour les prix</button><div class="sub" style="text-align:center">'+(D.pxAt?"Prix lus le "+hm(D.pxAt):"Prix pas encore lus")+(D.at?" · alertes contrôlées le "+hm(D.at):"")+"</div>";
+  var hit=D.lines.filter(function(l){return l.st==="hit"||l.st==="slhit"}).length;if(hit)s+='<div class="hbox ok">'+hit+" ligne"+(hit>1?"s":"")+" du plan de sortie à traiter. <b>Plan de sortie</b></div>";
+  s+='<div class="tiles">'+[["pf","Portefeuille",SYMS.length+" cryptos"],["buy","Ajouter un achat","prix Binance du moment"],["sell","Ajouter une vente","lignes vendues, gain réalisé"],["plan","Plan de sortie",D.lines.filter(function(l){return l.st==="armed"}).length+" alertes en attente"],["hist","Historique",D.tx.length+" opérations"],["apport","Apports",fr(D.tx.filter(function(x){return x.type==="apport"}).reduce(function(s,x){return s+x.mad},0),0)+" / "+fr(D.set.madGoal,0)+" MAD"],["set","Réglages","export, sauvegarde"]].map(function(x){return'<button type="button" class="tile" data-go="'+x[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[x[0]]+"</svg><b>"+x[1]+"</b><span>"+x[2]+"</span></button>"}).join("")+"</div>";
+  s+='<h2 class="secth">Marché et outils</h2><div class="tiles mkt">'+[["mkt","Tendance","le marché sur chaque période"],["cyc","Cycle","phase, saison des altcoins"],["news","Actus","à impact, tes cryptos"],["fund","Fondamental","solidité d'une crypto"],["earn","Earn","faire rapporter tes cryptos"],["sim","Simulateur","prix moyen avant d'acheter"],["pvb","Portefeuille vs BTC","valeur en Bitcoin"]].map(function(x){return'<button type="button" class="tile" data-go="'+x[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[x[0]]+"</svg><b>"+x[1]+"</b><span>"+x[2]+"</span></button>"}).join("")+"</div>";
+  return s}
+
+function vPf(){var L=SYMS.map(coinStats).filter(function(x){return x.q>0||x.lines.length});
+  L.sort(function(a,b){if(sortBy==="pnl")return(b.pnl||0)-(a.pnl||0);if(sortBy==="next"){var r=function(x){return x.reached.length||x.hit?-1:x.dist===null?1e9:x.dist};return r(a)-r(b)}return(b.val||0)-(a.val||0)});
+  var s='<div class="seg" role="group">'+[["val","Valeur"],["pnl","Gain ou perte"],["next","Prochain palier"]].map(function(x){return'<button type="button" data-sort="'+x[0]+'" aria-pressed="'+(sortBy===x[0])+'">'+x[1]+"</button>"}).join("")+"</div>";
+  s+=L.map(function(x){var c=color(x),w=x.next!==null&&isFinite(x.p)?Math.max(2,Math.min(100,x.p/x.next*100)):100;
+    return'<button type="button" class="coin '+c+'" data-coin="'+esc(x.sym)+'"><div class="r1"><b>'+esc(x.sym)+'</b><span class="sub">'+qty(x.q)+'</span><span class="v">'+(x.val===null?"–":usd(x.val,0))+"</span></div>"
+      +'<div class="r2"><span>PRU '+(x.avg?pru(x.avg):"–")+"</span><span>prix "+px(x.p)+'</span><span class="'+((x.pnl||0)>=0?"pos":"neg")+'">'+(x.pnl===null?"–":sgnU(x.pnl,0)+" · "+sgn(x.pct,1)+" %")+"</span></div>"
+      +'<div class="nx"><span>'+(x.reached.length||x.hit?"Palier atteint":x.next!==null?"Prochain palier P"+x.nextTier+" · "+px(x.next):"Toutes les lignes vendues")+"</span><b>"+(x.reached.length||x.hit?"à traiter":x.dist!==null?"encore "+sgn(x.dist,1)+" %":"")+"</b></div>"
+      +(x.next!==null&&!(x.reached.length||x.hit)?'<div class="bar"><i style="width:'+w.toFixed(1)+'%"></i></div>':"")+"</button>"}).join("");
+  return s+'<div class="sub">Vert : un palier est atteint · orange : à moins de 10 % · gris : plus loin.</div>'}
+
+var coinK={};
+function vCoin(){var x=coinStats(arg),s='<div class="kpis"><div><b>'+(x.val===null?"–":usd(x.val,0))+"</b><span>valeur</span></div><div><b>"+px(x.p)+"</b><span>prix du jour</span></div><div><b>"+(x.avg?pru(x.avg):"–")+"</b><span>prix de revient</span></div></div>";
+  s+='<div class="kpis"><div><b>'+qty(x.q)+"</b><span>quantité</span></div><div><b class=\""+((x.pnl||0)>=0?"pos":"neg")+'">'+(x.pnl===null?"–":sgnU(x.pnl,0))+"</b><span>gain ou perte</span></div><div><b>"+usd(x.planned,0)+"</b><span>ventes prévues</span></div></div>";
+  var k=coinK[arg],sells=[];x.held.forEach(function(l){if(sells.indexOf(l.sell)<0)sells.push(l.sell)});
+  if(k&&k.length)s+='<div class="card"><div class="sub">Prix sur 120 jours, avec les prix de vente</div>'+chart([{v:k.map(function(c){return c[1]}),c:"#F0B90B"}],function(v){return px(v).replace(" $","")},{hl:sells.slice(0,4).map(function(v,i){return{v:v,c:["#34D399","#60A5FA","#A78BFA","#F472B6"][i],t:px(v)}}),xl:[{i:0,t:"il y a 120 j"},{i:k.length-1,t:"aujourd'hui"}]})+"</div>";
+  else{s+='<div class="card sub">Graphique du prix en cours de lecture…</div>';getJ("/api/v3/klines?symbol="+arg+"USDT&interval=1d&limit=120").then(function(a){coinK[arg]=a.map(function(c){return[+c[0],+c[4]]});if(view==="coin")render()}).catch(function(){coinK[arg]=[]})}
+  s+='<div class="card"><div class="scroll"><table><thead><tr><th>Ligne</th><th>Date</th><th>Achat</th><th>Qté</th><th>Palier</th><th>Vente</th><th>Gain</th><th>État</th></tr></thead><tbody>'
+    +x.lines.slice().sort(function(a,b){return a.sell-b.sell||a.buy-b.buy}).map(function(l){var g=(l.sell-l.buy)*l.qty;return"<tr><td>"+(l.line||"N")+"</td><td>"+(l.orig==="earn"?"Earn":dfr(l.date))+"</td><td>"+px(l.buy)+"</td><td>"+qty(l.qty)+"</td><td>P"+l.tier+"</td><td>"+px(l.sell)+'</td><td class="'+(g>=0?"pos":"neg")+'">'+sgn(g,0)+"</td><td>"+stChip(l)+"</td></tr>"}).join("")+"</tbody></table></div></div>";
+  return s+'<div class="two"><button type="button" class="btn ghost" data-go="buy" data-a="'+esc(arg)+'">Acheter</button><button type="button" class="btn" data-go="sell" data-a="'+esc(arg)+'">Vendre</button></div>'}
+function stChip(l){var t={armed:l.off?"En pause":"En attente",hit:"Atteint",protected:"Protégé",slhit:"SL touché",sold:"Vendu"}[l.st];return'<span class="st '+l.st+'">'+t+"</span>"}
+
+/* ---------- achat ---------- */
+var BF={};
+function p1Of(sym){var a=D.lines.filter(function(l){return l.sym===sym&&l.tier===1});if(!a.length)return"";var m={};a.forEach(function(l){m[l.sell]=(m[l.sell]||0)+1});return+Object.keys(m).sort(function(x,y){return m[y]-m[x]})[0]}
+function vBuy(){var sym=arg||BF.sym||SYMS[0];BF={sym:sym};
+  return'<form id="fbuy"><div class="f"><label>Crypto</label><select id="b-sym">'+SYMS.map(function(s){return"<option"+(s===sym?" selected":"")+">"+s+"</option>"}).join("")+'<option value="_">Autre…</option></select></div>'
+    +'<div class="f" id="b-oth" hidden><label>Nouvelle crypto (ex. NEAR)</label><input id="b-new" autocapitalize="characters"></div>'
+    +'<div class="two"><div class="f"><label>Date</label><input type="date" id="b-date" value="'+today()+'"></div><div class="f"><label>Prix d\'achat ($)</label><input id="b-px" inputmode="decimal" value="'+(isFinite(D.px[sym])?+(+D.px[sym]).toPrecision(6):"")+'"></div></div>'
+    +'<div class="two"><div class="f"><label>Quantité</label><input id="b-q" inputmode="decimal" placeholder="ex. 4"></div><div class="f"><label>Frais ($, facultatif)</label><input id="b-fee" inputmode="decimal" placeholder="0"></div></div>'
+    +'<div class="two"><div class="f"><label>Prix de vente ($)</label><input id="b-sell" inputmode="decimal" value="'+p1Of(sym)+'"></div><div class="f"><label>Palier</label><select id="b-tier"><option value="1">P1</option><option value="2">P2</option><option value="3">P3</option></select></div></div>'
+    +'<div class="prev" id="b-prev"></div><button type="submit" class="btn">Valider l\'achat</button></form>'}
+function buyVals(){var sel=$("b-sym").value,sym=sel==="_"?String($("b-new").value||"").trim().toUpperCase().replace(/USDT$/,""):sel;
+  return{sym:sym,date:$("b-date").value||today(),px:num($("b-px").value),q:num($("b-q").value),fee:num($("b-fee").value)||0,sell:num($("b-sell").value),tier:+$("b-tier").value}}
+function buyPrev(){var el=$("b-prev");if(!el)return;var v=buyVals(),x=SYMS.indexOf(v.sym)>=0?coinStats(v.sym):{q:0,cost:0,avg:null},ok=v.sym&&v.px>0&&v.q>0;
+  if(!ok){el.innerHTML='<div class="sub">Entre le prix et la quantité pour voir le nouveau prix de revient.</div>';return}
+  var add=v.px*v.q+v.fee,nq=x.q+v.q,na=(x.cost+add)/nq;
+  el.innerHTML="<div><span>Montant</span><b>"+usd(add)+"</b></div><div><span>Prix de revient "+esc(v.sym)+"</span><b>"+(x.avg?pru(x.avg)+" → ":"")+pru(na)+"</b></div><div><span>Objectif de break-even</span><b>"+usd(goal(),0)+" → "+usd(goal()+add,0)+" (+"+usd(add)+")</b></div>"
+    +(v.sell>0?"<div><span>Gain si P"+v.tier+" à "+px(v.sell)+"</span><b class=\""+(v.sell>=v.px?"pos":"neg")+'">'+sgnU((v.sell-v.px)*v.q-v.fee)+"</b></div>":"")}
+function doBuy(){var v=buyVals();if(!v.sym||!(v.px>0)||!(v.q>0)||!(v.sell>0)){toast("Crypto, prix, quantité et prix de vente sont nécessaires.");return}
+  mut(function(d){var id="N"+(d.seq++);d.lines.push({id:id,sym:v.sym,line:null,date:v.date,orig:"achat",buy:v.px,qty:v.q,tier:v.tier,sell:v.sell,st:"armed",fee:v.fee});
+    d.tx.push({id:"T"+Date.now(),t:Date.now(),d:v.date,type:"buy",sym:v.sym,px:v.px,q:v.q,fee:v.fee,amt:v.px*v.q+v.fee,line:id});if(!isFinite(d.px[v.sym])&&SYMS.indexOf(v.sym)<0)d.last[v.sym]=Date.now()});
+  toast("Achat de "+qty(v.q)+" "+v.sym+" enregistré.");stack=[];view="coin";arg=v.sym;render()}
+
+/* ---------- vente ---------- */
+var SF={sym:"",sel:{},pre:null};
+function vSell(){var sym=arg||SF.sym||SYMS[0];if(SF.sym!==sym||SF.pre){var x=coinStats(sym),pr=SF.pre;SF={sym:sym,sel:{},pre:null,px:pr&&pr.px||(isFinite(D.px[sym])?+(+D.px[sym]).toPrecision(6):"")};
+    var p=num(SF.px),def=pr&&pr.ids?pr.ids:x.held.filter(function(l){return l.st==="hit"||l.st==="protected"||l.st==="slhit"||(p>0&&p>=l.sell)}).map(function(l){return l.id});def.forEach(function(i){SF.sel[i]=1})}
+  var x2=coinStats(sym);
+  return'<form id="fsell"><div class="f"><label>Crypto</label><select id="s-sym">'+SYMS.filter(function(s){return coinStats(s).q>0}).map(function(s){return"<option"+(s===sym?" selected":"")+">"+s+"</option>"}).join("")+"</select></div>"
+    +'<div class="two"><div class="f"><label>Date</label><input type="date" id="s-date" value="'+today()+'"></div><div class="f"><label>Prix de vente ($)</label><input id="s-px" inputmode="decimal" value="'+esc(SF.px)+'"></div></div>'
+    +'<div class="two"><div class="f"><label>Quantité vendue</label><input id="s-q" inputmode="decimal"></div><div class="f"><label>Frais ($)</label><input id="s-fee" inputmode="decimal" placeholder="0"></div></div>'
+    +'<div class="sub">Lignes vendues (les lignes dont le prix de vente est atteint sont cochées, puis choisis les moins chères)</div>'
+    +x2.held.slice().sort(function(a,b){return a.buy-b.buy}).map(function(l){return'<label class="ln"><input type="checkbox" data-sl="'+l.id+'"'+(SF.sel[l.id]?" checked":"")+'><span>L'+(l.line||"N")+" · "+qty(l.qty)+" · achat "+px(l.buy)+" · P"+l.tier+" "+px(l.sell)+' '+stChip(l)+'</span><span class="g" data-g="'+l.id+'"></span></label>'}).join("")
+    +'<div class="prev" id="s-prev"></div><button type="submit" class="btn">Valider la vente</button></form>'}
+function sellSel(){var x=coinStats(SF.sym);return x.held.filter(function(l){return SF.sel[l.id]}).sort(function(a,b){return a.buy-b.buy})}
+function sellPrev(qAuto){var el=$("s-prev");if(!el)return;var p=num($("s-px").value),ls=sellSel(),tq=sumQ(ls),qi=$("s-q");if(qAuto!==false&&(!(num(qi.value)>0)||qAuto))qi.value=tq?String(+tq.toPrecision(8)):"";
+  var q=Math.min(num(qi.value)||0,tq),fee=num($("s-fee").value)||0,left=q,pnl=0;
+  document.querySelectorAll("[data-g]").forEach(function(g){g.textContent=""});
+  ls.forEach(function(l){var u=Math.min(l.qty,left);left-=u;var g=(p-l.buy)*u;pnl+=g;var e=document.querySelector('[data-g="'+l.id+'"]');if(e&&u>0&&p>0){e.textContent=sgn(g,2)+" $";e.className="g "+(g>=0?"pos":"neg")}});
+  if(!(p>0)||!(q>0)){el.innerHTML='<div class="sub">Coche les lignes vendues et vérifie le prix.</div>';return}
+  el.innerHTML="<div><span>Montant de la vente</span><b>"+usd(p*q-fee)+"</b></div><div><span>Gain ou perte réalisé</span><b class=\""+(pnl-fee>=0?"pos":"neg")+'">'+sgnU(pnl-fee)+"</b></div><div><span>Déjà encaissé</span><b>"+usd(+D.cashed||0,0)+" → "+usd((+D.cashed||0)+p*q-fee,0)+"</b></div>"+(q<tq?'<div class="sub">La dernière ligne cochée est vendue en partie : le reste garde son prix de vente.</div>':"")}
+function doSell(){var p=num($("s-px").value),ls=sellSel(),tq=sumQ(ls),q=Math.min(num($("s-q").value)||0,tq),fee=num($("s-fee").value)||0,date=$("s-date").value||today();
+  if(!(p>0)||!(q>0)||!ls.length){toast("Coche au moins une ligne, avec un prix et une quantité.");return}
+  var sym=SF.sym,ids=ls.map(function(l){return l.id}),res=mut(function(d){var left=q,pnl=0,done=[];ids.forEach(function(id){var l=d.lines.filter(function(z){return z.id===id})[0];if(!l||left<=1e-12)return;var u=Math.min(l.qty,left);left-=u;
+      if(u<l.qty-1e-12){var rest={};for(var k in l)rest[k]=l[k];rest.id="N"+(d.seq++);rest.qty=l.qty-u;rest.fee=(l.fee||0)*(rest.qty/l.qty);rest.split=l.id;l.fee=(l.fee||0)-rest.fee;l.qty=u;d.lines.push(rest)}
+      var g=(p-l.buy)*u;pnl+=g;l.st="sold";l.sold={t:Date.now(),d:date,px:p,amt:p*u,pnl:g};done.push(l.line||"N")});
+    var amt=p*q-fee;d.cashed=(+d.cashed||0)+amt;d.tx.push({id:"T"+Date.now(),t:Date.now(),d:date,type:"sell",sym:sym,px:p,q:q,fee:fee,amt:amt,pnl:pnl-fee,lines:done});return{pnl:pnl-fee,amt:amt}});
+  toast("Vente enregistrée : "+sgnU(res.pnl)+" réalisés, "+usd(res.amt)+" encaissés.");SF={sym:"",sel:{}};stack=[];view="coin";arg=sym;render()}
+
+/* ---------- plan de sortie ---------- */
+var PS={};
+function vPlan(){var t=totals(),f=D.fng,s='<div class="hbox '+(t.be?"ok":"")+'">Break-even atteignable : <b>'+(t.miss?"prix à lire":t.be?"OUI":"NON")+"</b> · encaissé "+usd(t.cash,0)+" + valeur "+usd(t.val,0)+" / objectif "+usd(t.goal,0)+"</div>";
+  s+='<div class="sub">Peur et avidité : '+(f&&f.v!==null?f.v+"/100"+(f.run?" · "+f.run+" jour(s) de suite à 85 ou plus (14 pour « Fin de cycle »)":""):"–")+" · date limite du plan : 01/10/2029</div>";
+  if(D.port.cyc||D.port.end){var ab=above();s+='<div class="hbox warn">Fin de cycle : vends au marché les lignes au-dessus de leur prix d\'achat ('+ab.length+" lignes).</div>"}
+  var rank=function(sym){var x=coinStats(sym);return x.hit||x.reached.length?-1:x.dist===null?1e9:x.dist};
+  SYMS.slice().sort(function(a,b){return rank(a)-rank(b)}).forEach(function(sym){var x=coinStats(sym);if(!x.held.length)return;
+    s+='<h3 style="margin:16px 2px 4px;font-size:16px">'+esc(sym)+' <span class="sub">prix '+px(x.p)+"</span></h3>";
+    byPx(x.held,1).forEach(function(g){var a=g[0],armed=g.filter(function(l){return l.st==="armed"}),d=isFinite(x.p)?(a.sell/x.p-1)*100:null,st=g.some(function(l){return l.st==="hit"})?"hit":g.some(function(l){return l.st==="slhit"})?"slhit":armed.length?"armed":g.every(function(l){return l.st==="protected"})?"protected":"armed";
+      var key=sym+"@"+a.sell,w=isFinite(x.p)?Math.max(2,Math.min(100,x.p/a.sell*100)):0;
+      s+='<details class="grp"'+(PS.open===key?" open":"")+' data-k="'+esc(key)+'"><summary><span><b>'+px(a.sell)+"</b> P"+a.tier+' <span class="sub">· '+g.length+" ligne"+(g.length>1?"s":"")+" · "+qty(sumQ(g))+" "+esc(sym)+"</span></span><span>"+(st==="armed"&&d!==null?(d<=0?'<b class="pos">au prix</b>':"encore "+sgn(d,1)+" %"):stChip({st:st}))+"</span>"
+        +(st==="armed"?'<span style="grid-column:1/-1" class="bar"><i style="width:'+w.toFixed(1)+'%"></i></span>':"")+'</summary><div class="body">'
+        +g.map(function(l){return'<label class="ln"><input type="checkbox" data-pl="'+l.id+'"'+(PS.sel&&PS.sel[l.id]?" checked":"")+"><span>L"+(l.line||"N")+" · "+qty(l.qty)+" · achat "+px(l.buy)+" · gain "+sgn((l.sell-l.buy)*l.qty,0)+" $"+(l.sl?" · SL "+px(l.sl):"")+"</span>"+stChip(l)+"</label>"}).join("")
+        +'<div class="two"><input data-slv="'+esc(key)+'" inputmode="decimal" placeholder="Prix du SL $"><button type="button" class="btn small ghost" data-slok="'+esc(key)+'">SL posé</button></div>'
+        +'<button type="button" class="btn small" data-sold="'+esc(key)+'">Vendu</button><button type="button" class="btn small ghost" data-rearm="'+esc(key)+'">Réarmer</button><div class="sub">Coche les lignes concernées (aucune cochée = toutes les lignes de ce prix).</div></div></details>'})});
+  return s}
+function grpLines(key){var p=key.split("@"),sym=p[0],sell=+p[1],g=D.lines.filter(function(l){return l.sym===sym&&l.sell===sell&&held(l)}),c=g.filter(function(l){return PS.sel&&PS.sel[l.id]});return{sym:sym,sell:sell,ls:c.length?c:g}}
+
+/* ---------- historique ---------- */
+function vHist(){var s='<div class="f"><select id="h-f"><option value="">Toutes les cryptos</option>'+SYMS.map(function(x){return"<option"+(filt===x?" selected":"")+">"+x+"</option>"}).join("")+"</select></div>";
+  var tx=D.tx.filter(function(x){return!filt||x.sym===filt}).slice().sort(function(a,b){return b.t-a.t});
+  s+='<div class="card">'+(tx.length?tx.map(function(x){var ic={buy:"A",sell:"V",apport:"€"}[x.type],lbl=x.type==="buy"?"Achat "+qty(x.q)+" "+esc(x.sym)+" à "+px(x.px):x.type==="sell"?"Vente "+qty(x.q)+" "+esc(x.sym)+" à "+px(x.px)+(x.lines?" · "+lines(x.lines.map(function(n){return{line:n}})):""):"Apport "+fr(x.mad,0)+" MAD";
+    var r=x.type==="sell"?'<b class="'+(x.pnl>=0?"pos":"neg")+'">'+sgnU(x.pnl)+"</b>":x.type==="apport"?"<b>"+usd(x.usd,0)+"</b>":"<b>"+usd(x.amt)+"</b>";
+    return'<div class="tx-it"><span class="ic '+x.type+'">'+ic+"</span><span>"+lbl+'<br><span class="sub">'+dfr(x.d)+"</span></span>"+r+"</div>"}).join(""):'<div class="empty">Aucune opération enregistrée pour l\'instant.</div>')+"</div>";
+  var H=D.hist.slice().reverse();
+  s+='<h3 style="margin:18px 2px 6px;font-size:16px">Suivi du portefeuille</h3><div class="card"><div class="scroll"><table><thead><tr><th>Date</th><th>Total</th><th>Investi</th>'+SYMS.map(function(x){return"<th>"+x+"</th>"}).join("")+"</tr></thead><tbody>"
+    +H.map(function(h){return"<tr><td>"+dfr(h.d)+"</td><td><b>"+usd(h.tot,0)+"</b></td><td>"+usd(h.cap,0)+"</td>"+SYMS.map(function(x){return"<td>"+(h.by&&h.by[x]!=null?fr(h.by[x],0):"–")+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table></div></div>";
+  return s}
+
+/* ---------- apports ---------- */
+function vApport(){var A=D.tx.filter(function(x){return x.type==="apport"}),mad=A.reduce(function(s,x){return s+x.mad},0),usdT=A.reduce(function(s,x){return s+x.usd},0),gl=+D.set.madGoal||60000,w=Math.min(100,mad/gl*100);
+  var s='<section class="hero"><div class="lbl">Apports en spot</div><div class="big">'+fr(mad,0)+' <span style="font-size:20px">MAD</span></div><div class="row"><span>≈ '+usd(usdT,0)+"</span><span class=\"sub\">sur "+fr(gl,0)+" MAD prévus</span></div>"
+    +'<div class="gauge"><i class="c" style="width:'+w.toFixed(1)+'%"></i></div><div class="leg"><span>Investi '+fr(mad,0)+" MAD</span><span>Reste "+fr(Math.max(0,gl-mad),0)+" MAD</span></div></section>";
+  s+='<form id="fap"><div class="two"><div class="f"><label>Montant (MAD)</label><input id="a-mad" inputmode="decimal"></div><div class="f"><label>Date</label><input type="date" id="a-date" value="'+today()+'"></div></div>'
+    +'<div class="f"><label>Taux : 1 $ = … MAD</label><input id="a-rate" inputmode="decimal" value="'+fr(D.set.rate,4).replace(/\s/g,"")+'"></div><div class="prev" id="a-prev"></div><button type="submit" class="btn">Enregistrer l\'apport</button></form>'
+    +'<button type="button" class="btn ghost" id="a-fx">Lire le taux du jour</button>';
+  s+='<div class="card">'+(A.length?A.slice().reverse().map(function(x){return'<div class="tx-it"><span class="ic apport">€</span><span>'+fr(x.mad,0)+' MAD<br><span class="sub">'+dfr(x.d)+" · taux "+fr(x.rate,3)+"</span></span><b>"+usd(x.usd,0)+"</b></div>"}).join(""):'<div class="empty">Aucun apport saisi.</div>')+"</div>";
+  return s}
+
+/* ---------- réglages, export, sauvegarde ---------- */
+function vSet(){var w=NATIVE&&Android.watching&&Android.watching();
+  return'<form id="fset"><div class="f"><label>Pertes passées à récupérer ($)</label><input id="g-fut" inputmode="decimal" value="'+fr(D.set.fut,2).replace(/\s/g,"")+'"><div class="sub">Comptées dans l\'objectif de break-even (9 700 $ décidés le 06/12/2026). Mets 0 pour ne viser que le capital investi.</div></div>'
+    +'<div class="two"><div class="f"><label>Taux 1 $ = … MAD</label><input id="g-rate" inputmode="decimal" value="'+fr(D.set.rate,4).replace(/\s/g,"")+'"></div><div class="f"><label>Apports prévus (MAD)</label><input id="g-mad" inputmode="decimal" value="'+fr(D.set.madGoal,0).replace(/\s/g,"")+'"></div></div>'
+    +'<button type="submit" class="btn ghost">Enregistrer</button></form>'
+    +'<div class="card"><b>Alertes en arrière-plan</b><div class="sub">'+(NATIVE?(w?"Actives : contrôle toutes les 30 minutes, valeur du jour notée une fois par jour."+(Android.lastCheck&&Android.lastCheck()?" Dernier contrôle "+esc(Android.lastCheck()):""):"Coupées."):"Disponibles dans l'application Android.")+'</div><button type="button" class="btn small" id="g-watch">'+(w?"Couper les alertes":"Activer les alertes")+'</button><button type="button" class="btn small ghost" id="g-test">Tester la notification</button></div>'
+    +'<div class="card"><b>Export et sauvegarde</b><div class="sub">Excel : feuilles Composition et Suivi du portefeuille, pour garder une copie ou l\'envoyer au comité. Sauvegarde : un fichier complet pour changer de téléphone. « Restaurer » accepte aussi une sauvegarde de Radar Portefeuille : tes achats, ventes et alertes passent tels quels dans Radar Spot.</div><button type="button" class="btn" id="g-xlsx">Exporter en Excel</button><div class="two"><button type="button" class="btn ghost" id="g-bak">Sauvegarder</button><button type="button" class="btn ghost" id="g-rest">Restaurer</button></div><input type="file" id="g-file" accept=".json,application/json" hidden></div>'
+    +'<div class="sub">Radar Spot lit des données publiques (Binance Spot sans clé, CoinGecko, DefiLlama, OKX, actualités) et ne passe jamais d\'ordre. Aucun futures, aucun levier, aucune connexion à un compte. Toutes les données restent sur ce téléphone.</div>'}
+/* a minimal .xlsx: two sheets, numbers and text, written as a stored (uncompressed) zip */
+var CRC=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){var enc=new TextEncoder(),parts=[],cen=[],off=0;function u16(v){return[v&255,v>>>8&255]}function u32(v){return[v&255,v>>>8&255,v>>>16&255,v>>>24&255]}
+  files.forEach(function(f){var nm=enc.encode(f[0]),da=enc.encode(f[1]),c=crc32(da),h=[].concat([0x50,0x4b,3,4],u16(20),u16(0),u16(0),u16(0),u16(0x21),u32(c),u32(da.length),u32(da.length),u16(nm.length),u16(0));
+    parts.push(new Uint8Array(h),nm,da);cen.push([].concat([0x50,0x4b,1,2],u16(20),u16(20),u16(0),u16(0),u16(0),u16(0x21),u32(c),u32(da.length),u32(da.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off)),nm);off+=h.length+nm.length+da.length});
+  var cs=0,cp=[];cen.forEach(function(x){var a=x instanceof Uint8Array?x:new Uint8Array(x);cp.push(a);cs+=a.length});
+  var end=new Uint8Array([].concat([0x50,0x4b,5,6],u16(0),u16(0),u16(files.length),u16(files.length),u32(cs),u32(off),u16(0)));var all=parts.concat(cp,[end]),n=all.reduce(function(s,a){return s+a.length},0),out=new Uint8Array(n),p=0;all.forEach(function(a){out.set(a,p);p+=a.length});return out}
+function xesc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function sheet(rows){return'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map(function(r,i){return'<row r="'+(i+1)+'">'+r.map(function(v){return typeof v==="number"&&isFinite(v)?"<c><v>"+v+"</v></c>":'<c t="inlineStr"><is><t>'+xesc(v==null?"":v)+"</t></is></c>"}).join("")+"</row>"}).join("")+"</sheetData></worksheet>"}
+function xlsxBytes(){load();var r2=function(v){return Math.round(v*100)/100},rows=[["Ligne","Date","Crypto","Origine","Prix d'achat","Prix du marché","Quantité","Valeur investie","Valeur actuelle","Marge","Prix de vente","Palier","Gain à ce prix","État"]],ti=0,tv=0;
+  D.lines.forEach(function(l){var p=D.px[l.sym],inv=l.buy*l.qty+(l.fee||0),cur=held(l)&&isFinite(p)?l.qty*p:0;ti+=inv;tv+=cur;rows.push([l.line||"",l.date||"",l.sym,l.orig==="earn"?"Earn":"Achat",l.buy,isFinite(p)?p:"",l.qty,r2(inv),r2(cur),r2(cur-(held(l)?inv:0)),l.sell,"P"+l.tier,r2((l.sell-l.buy)*l.qty),{armed:"En attente",hit:"Atteint",protected:"Protégé",slhit:"SL touché",sold:"Vendu"}[l.st]])});
+  rows.push([]);rows.push(["","","Total","","","","",r2(ti),r2(tv),r2(tv-D.lines.filter(held).reduce(function(s,l){return s+l.buy*l.qty+(l.fee||0)},0)),"","","",""]);rows.push(["","","Déjà encaissé","","","","","",r2(+D.cashed||0)]);
+  var h=[["Date","Valeur totale","Capital investi"].concat(SYMS)];D.hist.forEach(function(x){h.push([x.d,x.tot,x.cap].concat(SYMS.map(function(s){return x.by&&x.by[s]!=null?x.by[s]:""})))});
+  var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+  return zip([["[Content_Types].xml",ct],["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Composition" sheetId="1" r:id="rId1"/><sheet name="Suivi du portefeuille" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>'],
+    ["xl/worksheets/sheet1.xml",sheet(rows)],["xl/worksheets/sheet2.xml",sheet(h)]])}
+function b64(u8){var s="";for(var i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function saveAs(name,u8,mime){if(NATIVE&&Android.saveFile){Android.saveFile(name,b64(u8),mime);return}var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u8],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+window.rpSaved=function(ok){toast(ok?"Fichier enregistré.":"Fichier non enregistré.")};
+window.rpRestore=function(text){try{var o=JSON.parse(text);if(!o||!Array.isArray(o.lines))throw 0;localStorage.setItem(K,JSON.stringify(o));stack=[];view="home";render();toast("Sauvegarde restaurée : "+o.lines.length+" lignes.")}catch(e){toast("Ce fichier n'est pas une sauvegarde de Radar Portefeuille.")}};
+window.rp={load:load,data:function(){load();return D},totals:function(){load();return totals()},coin:function(s){load();return coinStats(s)},xlsx:xlsxBytes,update:update,check:checkAlerts,go:go};
+
+/* ---------- événements ---------- */
+document.addEventListener("click",function(e){var t=e.target;if(!t.closest)return;var b;
+  if(t.closest("#back")){window.goBack();return}
+  if((b=t.closest("[data-go]"))){go(b.dataset.go,b.dataset.a||"");return}
+  if((b=t.closest("[data-coin]"))){go("coin",b.dataset.coin);return}
+  if((b=t.closest("[data-sort]"))){sortBy=b.dataset.sort;render();return}
+  if(t.closest("#upd")){update();return}
+  if((b=t.closest("[data-slok]"))){var k=b.dataset.slok,inp=document.querySelector('[data-slv="'+k+'"]'),v=num(inp&&inp.value);if(!(v>0)){toast("Entre le prix du SL.");return}var g=grpLines(k);
+    mut(function(d){g.ls.forEach(function(l){d.lines.forEach(function(z){if(z.id===l.id){z.sl=v;z.st="protected";z.slHit=null}})})});PS={open:k};toast("SL posé à "+px(v)+" sur "+lines(g.ls)+".");render();return}
+  if((b=t.closest("[data-rearm]"))){var g2=grpLines(b.dataset.rearm);mut(function(d){g2.ls.forEach(function(l){d.lines.forEach(function(z){if(z.id===l.id){z.st="armed";z.hit=null;z.sl=0;z.slHit=null;d.last[z.sym]=Date.now()}})})});PS={open:b.dataset.rearm};render();return}
+  if((b=t.closest("[data-sold]"))){var g3=grpLines(b.dataset.sold),pr=g3.ls[0].st==="slhit"?g3.ls[0].sl:g3.sell;SF={sym:"",sel:{},pre:{ids:g3.ls.map(function(l){return l.id}),px:+(+pr).toPrecision(6)}};SF.sym="";go("sell",g3.sym);return}
+  if(t.closest("#g-watch")){if(!NATIVE)return;if(Android.watching())Android.stopWatch();else Android.startWatch(30);setTimeout(render,400);return}
+  if(t.closest("#g-test")){if(NATIVE)Android.notify("Radar Spot · test","Les alertes arrivent bien sur ce téléphone.","test");return}
+  if(t.closest("#g-xlsx")){saveAs("Portefeuille-"+today()+".xlsx",xlsxBytes(),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");return}
+  if(t.closest("#g-bak")){load();saveAs("radar-spot-sauvegarde-"+today()+".json",new TextEncoder().encode(JSON.stringify(D)),"application/json");return}
+  if(t.closest("#g-rest")){if(NATIVE&&Android.openFile)Android.openFile();else $("g-file").click();return}
+  if(t.closest("#a-fx")){getJ("/fx").then(function(j){var r=j&&j.rates&&+j.rates.MAD;if(r>0){$("a-rate").value=String(+r.toFixed(4));apPrev();toast("Taux du jour : 1 $ = "+fr(r,3)+" MAD")}else throw 0}).catch(function(){toast("Taux non lu : saisis-le à la main.")});return}});
+document.addEventListener("change",function(e){var t=e.target;
+  if(t.id==="b-sym"){$("b-oth").hidden=t.value!=="_";if(t.value!=="_"){$("b-px").value=isFinite(D.px[t.value])?+(+D.px[t.value]).toPrecision(6):"";$("b-sell").value=p1Of(t.value)}buyPrev();return}
+  if(t.id==="s-sym"){arg=t.value;SF={sym:"",sel:{}};render();return}
+  if(t.dataset&&t.dataset.sl){if(t.checked)SF.sel[t.dataset.sl]=1;else delete SF.sel[t.dataset.sl];sellPrev(true);return}
+  if(t.dataset&&t.dataset.pl){PS.sel=PS.sel||{};if(t.checked)PS.sel[t.dataset.pl]=1;else delete PS.sel[t.dataset.pl];return}
+  if(t.id==="h-f"){filt=t.value;render();return}
+  if(t.id==="b-tier"){var sym=buyVals().sym,tier=+t.value,a=D.lines.filter(function(l){return l.sym===sym&&l.tier===tier});if(a.length)$("b-sell").value=a[0].sell;buyPrev();return}
+  if(t.id==="g-file"&&t.files&&t.files[0]){t.files[0].text().then(window.rpRestore)}});
+document.addEventListener("input",function(e){var id=e.target.id;if(/^b-/.test(id))buyPrev();if(id==="s-px"||id==="s-fee")sellPrev(false);if(id==="s-q")sellPrev(false);if(/^a-/.test(id))apPrev()});
+document.addEventListener("toggle",function(e){var d=e.target;if(d.classList&&d.classList.contains("grp")&&d.open)PS={open:d.dataset.k,sel:{}}},true);
+function apPrev(){var el=$("a-prev");if(!el)return;var m=num($("a-mad").value),r=num($("a-rate").value);el.innerHTML=m>0&&r>0?"<div><span>Montant en dollars</span><b>"+usd(m/r)+"</b></div>":'<div class="sub">1 $ = '+fr(r,3)+" MAD</div>"}
+document.addEventListener("submit",function(e){e.preventDefault();var f=e.target;
+  if(f.id==="fbuy")doBuy();else if(f.id==="fsell")doSell();
+  else if(f.id==="fap"){var m=num($("a-mad").value),r=num($("a-rate").value),d=$("a-date").value||today();if(!(m>0)||!(r>0)){toast("Montant et taux nécessaires.");return}
+    mut(function(o){o.set.rate=r;o.tx.push({id:"T"+Date.now(),t:Date.now(),d:d,type:"apport",mad:m,rate:r,usd:m/r})});toast("Apport de "+fr(m,0)+" MAD enregistré.");render()}
+  else if(f.id==="fset"){var fu=num($("g-fut").value),ra=num($("g-rate").value),gm=num($("g-mad").value);mut(function(o){if(fu>=0)o.set.fut=fu;if(ra>0)o.set.rate=ra;if(gm>0)o.set.madGoal=gm});toast("Réglages enregistrés.");render()}});
+load();
+if(!BG){render();if(NATIVE&&D.set.alerts!==false&&Android.watching&&!Android.watching())try{Android.startWatch(30)}catch(e){}
+  if(!D.pxAt||Date.now()-D.pxAt>10*6e4)loadPrices().then(function(){if(!D.hist.some(function(h){return h.d===today()}))snapshot();render()}).catch(function(){})}
+</script>
+<script>
+/* ---------- Radar Spot · Marché et outils (15/12/2026). Repris de Radar Trades sans rien de ce qui touche aux futures : pas de scanner,
+   de levier, de shorts, de funding, de liquidations ni de compte Binance. Données publiques seulement : Binance Spot (prix et bougies),
+   CoinGecko, DefiLlama, taux Earn publics d'OKX, cinq flux d'actualités et l'indice peur et avidité ---------- */
+(function(){
+"use strict";
+/* the formats of Radar Trades, kept local: the portfolio's px() and usd() add a dollar sign, these do not */
+function fr(v,d){return Number(v).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function px(p){var a=Math.abs(p);return fr(p,a>=1000?1:a>=100?2:a>=1?3:a>=0.01?5:7)}
+function sgn(v,d){return(v>=0?"+":"−")+fr(Math.abs(v),d)}
+function money(v){return v>=1e9?fr(v/1e9,v>=1e11?0:1)+" Md$":v>=1e6?fr(v/1e6,0)+" M$":fr(v/1e3,0)+" k$"}
+function usd0(v){return(Math.abs(v)>=100?fr(v,0):fr(v,2))+" $"}
+function q4(v){return fr(v,v>=100?0:v>=1?2:v>=0.01?4:6)}
+function hhmm(t){return new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}
+function when(ts){var d=new Date(ts);return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})+" "+hhmm(ts)}
+var nul=function(){return null};
+
+/* ---------- indicators ---------- */
+function closes(k){var o=new Array(k.length);for(var i=0;i<k.length;i++)o[i]=k[i].c;return o}
+function ema(v,n){var k=2/(n+1),e=v[0],o=[e];for(var i=1;i<v.length;i++){e=v[i]*k+e*(1-k);o.push(e)}return o}
+function smaS(v,n){var o=[],s=0;for(var i=0;i<v.length;i++){s+=v[i];if(i>=n)s-=v[i-n];o.push(i>=n-1?s/n:null)}return o}
+function bias(k){var c=closes(k),e20=ema(c,20),e50=ema(c,50),p=c[c.length-1],a=e20[e20.length-1],b=e50[e50.length-1];
+  if(p>b&&a>b)return 1;if(p<b&&a<b)return -1;return 0}
+
+/* ---------- Binance Spot, public data relayed by the app ---------- */
+var PAGE={net:"Pas de connexion à Binance. Vérifie ton réseau puis réessaie.",rate:"Les sources limitent les requêtes pour l'instant. Attends une minute avant de réessayer.",
+  geo:"Binance refuse l'accès depuis cette connexion (restriction réseau ou pays).",http:"Une source a renvoyé une erreur. Réessaie dans une minute."};
+function why(e){return PAGE[e&&e.code]||"La lecture a échoué. Réessaie."}
+function wait(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
+function get(path,retried){
+  return fetch("/api/v3/"+path).then(function(r){
+    if(r.status===429||r.status===418)throw{code:"rate"};
+    if(r.status===451||r.status===403)throw{code:"geo"};
+    if(r.status===502)throw{code:"net"};
+    if(!r.ok)throw{code:"http"};
+    return r.json()},function(){throw{code:"net"}})
+  .catch(function(e){if(e&&e.code==="net"&&!retried)return wait(900).then(function(){return get(path,true)});throw e})}
+function klines(sym,interval,limit,min){
+  return get("klines?symbol="+encodeURIComponent(sym)+"&interval="+interval+"&limit="+limit).then(function(p){
+    if(!Array.isArray(p)||p.length<min)throw{code:"short"};
+    return p.map(function(k){return{t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],q:+k[7]}})})}
+function cg(path){return fetch("/cg/"+path).then(function(r){if(r.status===429)throw{code:"rate"};if(!r.ok)throw{code:"http"};return r.json()})}
+function fngGet(){return fetch("/fng").then(function(r){if(!r.ok)throw 0;return r.json()})}
+/* run fn over items with n workers; stops on a rate limit or after 12 failures in a row */
+function pool(items,n,fn,tick){
+  var q=items.slice(),out=[],streak=0,stop=false,done=0;
+  function worker(){
+    if(stop||!q.length)return Promise.resolve();
+    var it=q.shift();
+    return fn(it).then(function(r){streak=0;out.push(r)},function(e){
+        if(e&&e.code==="short")return;
+        streak++;if(streak>=12||(e&&(e.code==="rate"||e.code==="geo")))stop=true})
+      .then(function(){done++;if(tick)tick(done,items.length);return worker()})}
+  var ws=[];for(var i=0;i<n;i++)ws.push(worker());
+  return Promise.all(ws).then(function(){return{out:out,stopped:stop}})}
+/* stablecoins, wrapped and staked versions, gold, fiat and leveraged tokens: not cryptos for the market's breadth */
+var STABLE={USDT:1,USDC:1,FDUSD:1,BUSD:1,TUSD:1,DAI:1,USDP:1,USD1:1,USDE:1,EUR:1,EURI:1,AEUR:1,TRY:1,BRL:1,ARS:1,PLN:1,ZAR:1,JPY:1,MXN:1,UAH:1,RON:1,COP:1,CZK:1,IDR:1,BFUSD:1,XUSD:1,RLUSD:1,PYUSD:1};
+var NOTALT={};("WBTC,WETH,STETH,WSTETH,WBETH,BETH,CBBTC,CBETH,RETH,WEETH,EETH,BNSOL,JITOSOL,MSOL,BTCB,TBTC,SOLVBTC,LBTC,METH,EZETH,RSETH,WBNB,SUSDE,SUSDS,USDE,USDS,USD1,PYUSD,FDUSD,TUSD,USDP,DAI,USDD,USDG,RLUSD,GHO,USDF,FRAX,USDX,USD0,EURC,USDY,USYC,BUIDL,USTB,BFUSD,USDT0,USDTB,XAUT,PAXG,USDC,BUSD").split(",").forEach(function(x){NOTALT[x]=1});
+function spotPairs(t24){
+  return(Array.isArray(t24)?t24:[]).filter(function(t){var s=String(t.symbol||""),b=s.slice(0,-4);
+    return/USDT$/.test(s)&&b&&!STABLE[b]&&!NOTALT[b]&&!/(UP|DOWN|BULL|BEAR)$/.test(b)&&+t.lastPrice>0&&+t.count>0})}
+
+/* ---------- market trend and crypto cycle ----------
+   Trend score, -100 to +100: Bitcoin daily trend 30, Bitcoin above its 21-week average 25, Ether daily trend 15,
+   share of the 40 most traded spot coins in a daily uptrend minus those in a downtrend 30 */
+var MKT=null,mktP=null,mktErr="",mktBusy=false;
+try{var mk0=JSON.parse(localStorage.getItem("rs-market")||"null");if(mk0&&mk0.v===1)MKT=mk0}catch(e){}
+var HALV=[Date.UTC(2012,10,28),Date.UTC(2016,6,9),Date.UTC(2020,4,11),Date.UTC(2024,3,20)],NEXTH=Date.UTC(2028,3,15),MONTH=30.44*864e5;
+function mktLabel(sc){return sc>=40?"Haussière":sc>=15?"Plutôt haussière":sc>-15?"Neutre":sc>-40?"Plutôt baissière":"Baissière"}
+function marketState(force){
+  if(!force&&MKT&&Date.now()-MKT.at<15*60e3)return Promise.resolve(MKT);
+  if(mktP)return mktP;
+  mktP=Promise.all([klines("BTCUSDT","1d",400,200),klines("BTCUSDT","1w",400,60),klines("ETHUSDT","1d",400,60).catch(nul),
+      get("ticker/24hr").catch(nul),cg("global").catch(nul),fngGet().catch(nul)]).then(function(a){
+    var top=spotPairs(a[3]).sort(function(x,y){return(+y.quoteVolume||0)-(+x.quoteVolume||0)}).slice(0,40);
+    return pool(top,6,function(t){return klines(t.symbol,"1d",400,60).then(function(k){return{sym:t.symbol,k:k}})}).then(function(p){return mktModel(a,p.out,top)})
+  }).then(function(m){MKT=m;mktP=null;mktErr="";try{localStorage.setItem("rs-market",JSON.stringify(m))}catch(e){}return m},
+    function(e){mktP=null;mktErr=why(e);throw e});
+  return mktP}
+function mktModel(a,coins,top){
+  var d=a[0],w=a[1],nd=d.length,nw=w.length,price=d[nd-1].c,dc=closes(d),wc=closes(w),m={v:1,at:Date.now(),price:price};
+  var e21=ema(wc,21),s50=smaS(wc,50),s200=smaS(wc,200),e21up=e21[nw-1]>e21[Math.max(0,nw-5)];
+  m.btcD=bias(d.slice(-90));m.btcW=price>e21[nw-1]?1:-1;m.ethD=a[2]?bias(a[2].slice(-90)):0;
+  var ser=[];
+  for(var back=89;back>=0;back--){var s=0,n=0;coins.forEach(function(c){var k=c.k,end=k.length-back;if(end<60)return;s+=bias(k.slice(Math.max(0,end-90),end));n++});ser.push(n?s/n:0)}
+  var up=0,dn=0;coins.forEach(function(c){var b=bias(c.k.slice(-90));if(b>0)up++;else if(b<0)dn++});
+  m.breadth={now:ser[ser.length-1],series:ser,up:up,dn:dn,n:coins.length};
+  m.score=Math.round(30*m.btcD+25*m.btcW+15*m.ethD+30*m.breadth.now);
+  m.label=mktLabel(m.score);m.side=m.score>=15?1:m.score<=-15?-1:0;
+  var ch=function(k,n){var L=k?k.length:0;return L>n?k[L-1].c/k[L-1-n].c*100-100:null},cl=function(v){return Math.max(-1,Math.min(1,v))};
+  var span=function(n,bf,ef){var b=ch(d,n),e=ch(a[2],n),u=0,c=0;
+    coins.forEach(function(x){var v=ch(x.k,n);if(v===null)return;c++;if(v>0)u++});
+    var sc=Math.round(40*cl((b||0)/bf)+20*cl((e||0)/ef)+40*(c?(u/c-0.5)*2:0));
+    return{days:n,score:sc,k:sc>=15?1:sc<=-15?-1:0,b:b,e:e,up:u,n:c}};
+  m.d1=span(1,2.5,3.5);m.st=span(7,5,7);m.mo=span(30,12,15);m.q=span(90,25,30);m.y=span(365,60,80);
+  var e50d=ema(closes(d.slice(-90)),50);m.flip=e50d[e50d.length-1];
+  var chg=top.map(function(t){return+t.priceChangePercent}).filter(function(v){return isFinite(v)});
+  m.adv=chg.length?chg.filter(function(v){return v>0}).length/chg.length*100:null;
+  var g=a[4]&&a[4].data;m.dom=g&&g.market_cap_percentage&&isFinite(+g.market_cap_percentage.btc)?+g.market_cap_percentage.btc:null;
+  m.cap24=g&&isFinite(+g.market_cap_change_percentage_24h_usd)?+g.market_cap_change_percentage_24h_usd:null;
+  var f=a[5]&&Array.isArray(a[5].data)?a[5].data:[];
+  m.fng=f.length?{v:+f[0].value,c:f[0].value_classification,w:f[7]?+f[7].value:null,mo:f[29]?+f[29].value:null}:null;
+  var e20=ema(dc,20),e50=ema(dc,50);m.day=[];for(var i=Math.max(0,nd-120);i<nd;i++)m.day.push([d[i].t,dc[i],e20[i],e50[i]]);
+  m.week=[];for(i=0;i<nw;i++)m.week.push([w[i].t,wc[i],e21[i],s50[i],s200[i]]);
+  var ath=0,athT=0;w.forEach(function(k){if(k.h>ath){ath=k.h;athT=k.t}});d.forEach(function(k){if(k.h>ath){ath=k.h;athT=k.t}});
+  var last=HALV[HALV.length-1],s200d=nd>=200?smaS(dc,200)[nd-1]:null,s111=nd>=111?smaS(dc,111)[nd-1]:null,s350=nd>=350?smaS(dc,350)[nd-1]:null;
+  var c={ath:ath,athT:athT,dd:(price/ath-1)*100,mo:(Date.now()-last)/MONTH,moAth:(athT-last)/MONTH,e21:e21[nw-1],e21up:e21up,s50:s50[nw-1],s200:s200[nw-1],
+    mayer:s200d?price/s200d:null,pi:s111&&s350?s111/(2*s350):null,r200:s200[nw-1]?price/s200[nw-1]:null};
+  var bull=price>c.e21&&c.e21up&&c.s50!==null&&price>c.s50,bear=price<c.e21&&!c.e21up&&c.s50!==null&&price<c.s50;
+  c.regime=bull?"Bull market":bear?"Bear market":price>c.e21?"Transition haussière":"Transition baissière";
+  c.k=bull?"up":bear?"dn":"mid";
+  var mo=c.mo;c.phase=mo<6?"Début de cycle, juste après le halving":mo<12?"Hausse d'après-halving":mo<18?"Fenêtre historique des sommets":mo<30?"Phase baissière historique":mo<42?"Zone historique des creux":"Approche du prochain halving";
+  m.cyc=c;return m}
+function loadMkt(force){
+  if(view==="cyc")loadAlt(force);
+  if(mktBusy)return;mktBusy=true;paint();
+  marketState(force).then(function(){mktBusy=false;paint()},function(){mktBusy=false;paint()})}
+
+/* ---------- altcoin season: the 50 biggest altcoins against Bitcoin over 90 days, Bitcoin's share, ETH/BTC ---------- */
+var ALT=null,altP=null,altErr="",altBusy=false;
+try{var al0=JSON.parse(localStorage.getItem("rs-alt")||"null");if(al0&&al0.v===1)ALT=al0}catch(e){}
+function altState(force){
+  if(!force&&ALT&&Date.now()-ALT.at<3*36e5)return Promise.resolve(ALT);
+  if(altP)return altP;
+  altP=Promise.all([get("ticker/24hr"),cg("coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&price_change_percentage=7d,30d"),
+      klines("BTCUSDT","1d",400,200),klines("ETHUSDT","1d",400,200).catch(nul)]).then(function(a){
+    var by={},cgl=Array.isArray(a[1])?a[1]:[],coins=[];
+    spotPairs(a[0]).forEach(function(t){by[t.symbol.slice(0,-4)]=t.symbol});
+    cgl.forEach(function(c){
+      var sy=String(c.symbol||"").toUpperCase(),c30=+c.price_change_percentage_30d_in_currency,c7=+c.price_change_percentage_7d_in_currency;
+      if(coins.length>=50||sy==="BTC"||STABLE[sy]||NOTALT[sy])return;
+      if(Math.abs(+c.current_price-1)<0.03&&Math.abs(c30)<2)return;
+      if(Math.abs(c30)<1&&Math.abs(c7)<0.5)return;
+      var full=by[sy];
+      if(full&&!coins.some(function(x){return x.full===full}))coins.push({sym:sy,full:full})});
+    if(coins.length<10)throw{code:"http"};
+    return pool(coins,6,function(c){return klines(c.full,"1d",200,100).then(function(k){c.k=k;return c})}).then(function(p){return altModel(a,p.out,cgl)})
+  }).then(function(m){ALT=m;altP=null;altErr="";try{localStorage.setItem("rs-alt",JSON.stringify(m))}catch(e){}return m},
+    function(e){altP=null;altErr=e&&e.code==="short"?"Historique insuffisant pour calculer l'indice.":why(e);throw e});
+  return altP}
+function altModel(a,coins,cgl){
+  var btc=a[2],nb=btc.length,m={v:1,at:Date.now()},ser=[];
+  coins.forEach(function(c){var mp={};c.k.forEach(function(k){mp[k.t]=k.c});c.mp=mp});
+  for(var i=Math.max(90,nb-90);i<nb;i++){
+    var t=btc[i].t,t0=btc[i-90].t,rb=btc[i].c/btc[i-90].c-1,beat=0,cnt=0;
+    coins.forEach(function(c){var x=c.mp[t],x0=c.mp[t0];if(!(x>0&&x0>0))return;cnt++;if(x/x0-1>rb)beat++});
+    if(cnt>=10)ser.push([t,beat/cnt*100,cnt,beat])}
+  if(!ser.length)throw{code:"short"};
+  var last=ser[ser.length-1];m.idx=last[1];m.n=last[2];m.beat=last[3];m.series=ser.map(function(x){return[x[0],Math.round(x[1]*10)/10]});
+  var tn=btc[nb-1].t,tp=btc[nb-91].t,rb9=btc[nb-1].c/btc[nb-91].c-1,rel=[];m.btc90=rb9*100;
+  coins.forEach(function(c){var x=c.mp[tn],x0=c.mp[tp];if(x>0&&x0>0)rel.push([c.sym,Math.round(((x/x0)/(1+rb9)-1)*1000)/10])});
+  rel.sort(function(x,y){return y[1]-x[1]});m.top=rel.slice(0,5);m.flop=rel.slice(-5).reverse();
+  var T={n:0,d7:0,d30:0},B={n:0,d7:0,d30:0};
+  cgl.forEach(function(c){var mc=+c.market_cap;if(!(mc>0))return;
+    function ago(k){var ch=+c["price_change_percentage_"+k+"_in_currency"];return isFinite(ch)&&ch>-99?mc/(1+ch/100):mc}
+    var v={n:mc,d7:ago("7d"),d30:ago("30d")};["n","d7","d30"].forEach(function(k){T[k]+=v[k];if(c.id==="bitcoin")B[k]+=v[k]})});
+  m.dom=T.n&&B.n?{n:B.n/T.n*100,d7:B.d7/T.d7*100,d30:B.d30/T.d30*100}:null;
+  var e=a[3];
+  if(e){var et={},eb=[];e.forEach(function(k){et[k.t]=k.c});btc.forEach(function(k){if(et[k.t]>0)eb.push([k.t,et[k.t]/k.c])});
+    var v=eb.map(function(x){return x[1]}),sm=smaS(v,50),ne=eb.length,from=Math.max(0,ne-365);
+    if(ne>=100)m.eb={now:v[ne-1],ch90:(v[ne-1]/v[ne-91]-1)*100,sma:sm[ne-1],series:eb.slice(from).map(function(x,j){return[x[0],x[1],sm[from+j]]})}}
+  return m}
+function loadAlt(force){
+  if(altBusy||(!force&&ALT&&Date.now()-ALT.at<3*36e5))return;
+  altBusy=true;
+  altState(force).then(function(){altBusy=false;if(view==="cyc")paint()},function(){altBusy=false;if(view==="cyc")paint()})}
+function tfRows(list){var mx=0;list.forEach(function(r){mx=Math.max(mx,Math.abs(r[1]))});
+  return list.map(function(r){var c=r[1]>=0?"pos":"neg";return'<div class="tfr"><b>'+esc(r[0])+'</b><span class="'+c+'">'+sgn(r[1],0)+' %</span><i class="'+c+'" style="width:'+(mx?Math.max(3,Math.abs(r[1])/mx*100):3).toFixed(0)+'%"></i></div>'}).join("")}
+function mine(){return(typeof SYMS!=="undefined"?SYMS:[]).filter(function(s){return typeof coinStats!=="function"||coinStats(s).q>0})}
+function altView(A,m){
+  var h='<article class="card tr"><div class="trh"><span class="sym">Saison des altcoins</span><span class="sub" style="margin-left:auto">'+(altBusy?"Chargement…":A?"à "+hhmm(A.at):"")+"</span></div>";
+  if(!A)return h+'<div class="sub">'+(altBusy?"Lecture des 50 plus grosses altcoins…":altErr?esc(altErr):"Appuie sur Actualiser.")+"</div></article>";
+  var x=A.idx,k=x>=75?"alt":x<=25?"btc":"",s=[],ok=0,mid=0;
+  h+='<div class="gbig '+k+'">'+(x>=75?"Saison des altcoins":x<=25?"Saison du Bitcoin":"Pas de saison marquée")+" <span>"+fr(x,0)+"/100</span></div>"
+    +'<div class="agauge"><i style="left:'+Math.max(0,Math.min(100,x)).toFixed(1)+'%"></i></div><div class="agl"><span>Bitcoin</span><span style="left:25%">25</span><span style="left:75%">75</span><span>Altcoins</span></div>'
+    +'<div class="sub">'+A.beat+" des "+A.n+" plus grosses altcoins font mieux que le Bitcoin sur 90 jours"+(x>25&&x<75?(x>=50?" : les altcoins prennent un léger avantage.":" : le Bitcoin garde l'avantage."):".")+"</div>";
+  function sig(st,t){s.push({k:st,t:t});if(st==="ok")ok++;if(st==="mid")mid++}
+  sig(x>=75?"ok":x>=50?"mid":"no","Indice à "+fr(x,0)+" : une saison des altcoins commence à 75");
+  var D0=A.dom,dn=m&&m.dom!==null&&m.dom!==undefined?m.dom:D0&&D0.n;
+  if(D0){var d30=D0.n-D0.d30;sig(d30<=-1?"ok":d30>=1?"no":"mid","Part du Bitcoin"+(dn?" à "+fr(dn,1)+" %":"")+(Math.abs(d30)<0.1?", stable sur 30 jours":", "+(d30<0?"en baisse":"en hausse")+" de "+fr(Math.abs(d30),1)+" point sur 30 jours"))}
+  if(A.eb){var e=A.eb,up=e.now>e.sma;sig(up&&e.ch90>0?"ok":up||e.ch90>0?"mid":"no","ETH/BTC "+(e.ch90>=0?"en hausse":"en baisse")+" de "+fr(Math.abs(e.ch90),0)+" % sur 90 jours, "+(up?"au-dessus":"en dessous")+" de sa moyenne 50 jours")}
+  var c=m&&m.cyc;if(c)sig(c.k==="up"?"ok":c.k==="dn"?"no":"mid","Bitcoin "+(c.k==="up"?"en bull market":c.k==="dn"?"en bear market":"en transition")+" : les saisons des altcoins de 2018 et 2021 sont venues après une forte hausse du Bitcoin");
+  var sc=ok+mid/2,no=s.length-ok-mid,concl=x>=75?"Saison des altcoins en cours. Par le passé, ces phases ont été courtes et se sont terminées brutalement : c'est le moment où ton plan de sortie travaille."
+    :ok>=2&&sc>=2.5?"Les conditions d'une saison des altcoins se mettent en place, l'indice ne l'a pas encore confirmée."
+    :sc>=1.5?"Signaux partagés : rien ne confirme encore une saison des altcoins."
+    :"Pas de saison des altcoins en vue : l'argent reste plutôt sur le Bitcoin.";
+  h+='<div class="side">'+concl+'</div><div class="sub">'+[[ok,"favorable","favorables"],[mid,"mitigé","mitigés"],[no,"contraire","contraires"]].filter(function(z){return z[0]}).map(function(z){return z[0]+" "+(z[0]>1?z[2]:z[1])}).join(" · ")+" sur "+s.length+' signaux</div><ul class="why">'+s.map(function(w){return'<li class="'+(w.k==="ok"?"":w.k)+'">'+esc(w.t)+"</li>"}).join("")+"</ul>"
+    +'<div><div class="cap">Indice sur 90 jours</div><canvas id="alt-cv" class="mcv" aria-label="Indice de saison des altcoins sur 90 jours"></canvas></div>';
+  if(A.top&&A.top.length)h+='<div class="tf"><div><div class="cap">Mieux que BTC, 90 j</div>'+tfRows(A.top)+'</div><div><div class="cap">Moins bien que BTC</div>'+tfRows(A.flop)+"</div></div>";
+  if(A.eb)h+='<div><div class="cap">ETH/BTC sur un an · moyenne 50 jours en jaune</div><canvas id="eb-cv" class="mcv" aria-label="Ratio ETH/BTC sur un an"></canvas></div>';
+  return h+'<div class="sub">Indice calculé par l\'appli, sur le modèle de l\'« altcoin season index » : part des 50 plus grosses altcoins cotées en spot sur Binance (stablecoins et jetons adossés exclus) qui ont fait mieux que le Bitcoin sur 90 jours. La variation de la part du Bitcoin est estimée à partir des 100 plus grosses cryptos de CoinGecko.</div></article>'}
+function dir3(v,a,b){return v>0?'<b class="pos">▲ '+a+"</b>":v<0?'<b class="neg">▼ '+b+"</b>":"<b>– neutre</b>"}
+function fngFr(c){return({"Extreme Fear":"Peur extrême","Fear":"Peur","Neutral":"Neutre","Greed":"Avidité","Extreme Greed":"Avidité extrême"})[c]||c}
+function mktHead(t){var m=MKT;return'<div class="trh"><span class="sub">'+(mktBusy?"Chargement…":m?"Données de "+when(m.at):"")+'</span><button type="button" class="btn small ghost" data-mk="refresh" style="margin-left:auto">Actualiser</button></div>'
+  +(mktErr&&!mktBusy&&m?'<div class="hbox warn">Mise à jour impossible : '+esc(mktErr)+" Données de "+when(m.at)+".</div>":"")}
+function vMkt(){var m=MKT;if(!MKT||Date.now()-MKT.at>15*60e3)setTimeout(function(){loadMkt(false)},0);
+  if(!m)return mktHead()+'<div class="empty">'+(mktBusy||!mktErr?"Lecture du marché…":esc(mktErr))+"</div>";
+  return'<div class="mk">'+mktHead()+trendView(m)+"</div>"}
+function vCyc(){var m=MKT;if(!MKT||Date.now()-MKT.at>15*60e3)setTimeout(function(){loadMkt(false)},0);else if(!ALT||Date.now()-ALT.at>3*36e5)setTimeout(function(){loadAlt(false)},0);
+  if(!m)return mktHead()+'<div class="empty">'+(mktBusy||!mktErr?"Lecture du marché…":esc(mktErr))+"</div>";
+  return'<div class="mk">'+mktHead()+cycView(m)+"</div>"}
+/* spot only: the background trend says whether the context helps buying and holding, never which side to trade */
+function trendView(m){
+  var cls=m.score>=15?"pos":m.score<=-15?"neg":"",b=m.breadth;
+  var h='<article class="card tr"><div class="cap">Tendance de fond · 1 à 5 mois</div><div class="gbig '+cls+'">'+m.label+' <span>'+sgn(m.score,0)+"</span></div>"
+    +'<div class="gauge"><i style="left:'+((m.score+100)/2).toFixed(1)+'%"></i></div><div class="raill"><span>−100 baissière</span><span>neutre</span><span>haussière +100</span></div>'
+    +'<div class="side '+(m.side>0?"up":m.side<0?"dn":"")+'">'+(m.side>0?"Contexte favorable : le marché porte tes cryptos":m.side<0?"Contexte défavorable : pas de précipitation pour renforcer":"Marché sans direction claire")+"</div>"
+    +(m.flip&&m.btcD?'<div class="flip">Bitcoin 1J repasse neutre s\'il clôture '+(m.btcD>0?"sous":"au-dessus de")+" <b>≈ "+(m.flip>1000?fr(m.flip,0):px(m.flip))+" $</b> ("+sgn((m.flip/m.price-1)*100,1)+" %), sa moyenne 50 jours</div>":"")
+    +'<div class="pil four"><div><span>Bitcoin 1J</span>'+dir3(m.btcD,"haussier","baissier")+"</div><div><span>Bitcoin hebdo</span>"+dir3(m.btcW,"au-dessus","en dessous")+'<small>de sa moyenne 21 semaines</small></div><div><span>Ether 1J</span>'+dir3(m.ethD,"haussier","baissier")
+    +'</div><div><span>Largeur</span><b><em class="pos">▲ '+b.up+'</em> · <em class="neg">▼ '+b.dn+"</em></b><small>sur les "+b.n+" plus grosses cryptos, en 1J</small></div></div></article>";
+  h+=spansView(m);
+  h+='<article class="card tr"><div class="cap">Largeur du marché sur 90 jours : part des cryptos en hausse moins celles en baisse</div><canvas id="mkt-cv" class="mcv" aria-label="Largeur du marché sur 90 jours"></canvas></article>';
+  var t=[];
+  if(m.fng)t.push('<div><b class="'+(m.fng.v>=60?"pos":m.fng.v<=40?"neg":"")+'">'+m.fng.v+"/100</b><span>"+fngFr(m.fng.c)+'</span><div class="track fgt"><i style="left:'+m.fng.v+'%"></i></div></div>');
+  if(m.adv!==null)t.push('<div><b class="'+(m.adv>=55?"pos":m.adv<=45?"neg":"")+'">'+fr(m.adv,0)+" %</b><span>des cryptos en hausse sur 24 h</span></div>");
+  if(m.dom!==null)t.push("<div><b>"+fr(m.dom,1)+" %</b><span>part du Bitcoin</span></div>");
+  if(m.cap24!==null)t.push('<div><b class="'+(m.cap24>=0?"pos":"neg")+'">'+sgn(m.cap24,1)+" %</b><span>capitalisation 24 h</span></div>");
+  if(t.length)h+='<div class="funnel plain" style="grid-template-columns:repeat('+Math.min(2,t.length)+',minmax(0,1fr))">'+t.join("")+"</div>";
+  var my=mine();if(my.length)h+=myCoinsMove(my);
+  h+='<article class="card tr"><div class="cap">Bitcoin, 120 jours · moyennes 20 jours (jaune) et 50 jours (gris)</div><canvas id="mkt-btc" class="mcv" aria-label="Bitcoin sur 120 jours"></canvas></article>';
+  return h+'<div class="sub">Un repère de contexte pour décider quand renforcer ou alléger, pas une prévision : la tendance décrit le marché, elle ne dit pas où il ira.</div>'}
+/* the coins of the portfolio over the day and the week, from the prices the market reading already loaded */
+var T24=null;
+function myCoinsMove(my){
+  if(!T24){get("ticker/24hr").then(function(a){T24={};(Array.isArray(a)?a:[]).forEach(function(t){T24[t.symbol]=+t.priceChangePercent});if(view==="mkt")paint()}).catch(function(){T24={}});return""}
+  var rows=my.map(function(s){return[s,T24[s+"USDT"]]}).filter(function(r){return isFinite(r[1])}).sort(function(a,b){return b[1]-a[1]});
+  if(!rows.length)return"";
+  return'<article class="card tr"><div class="cap">Tes cryptos sur 24 h</div><div class="tf one">'+tfRows(rows)+"</div></article>"}
+function pc2(v){return v===null||v===undefined?"<b>–</b>":'<b class="'+(v>=0?"pos":"neg")+'">'+(v>=1000?"×"+fr(1+v/100,0):sgn(v,v!==0&&Math.abs(v)<10?1:0)+" %")+"</b>"}
+function spansView(m){
+  var P=[[m.d1,"Aujourd'hui","24 h"],[m.st,"Semaine","7 j"],[m.mo,"Mois","30 j"],[m.q,"Trimestre","90 j"],[m.y,"Année","365 j"]].filter(function(x){return x[0]&&x[0].b!==undefined});
+  if(!P.length)return"";
+  var rows=P.map(function(x){var st=x[0],k=st.k>0?"pos":st.k<0?"neg":"";
+    return'<div class="spr"><span><b>'+x[1]+"</b><small>"+x[2]+'</small></span><span class="'+k+'">'+(st.k>0?"▲ hausse":st.k<0?"▼ baisse":"– à plat")+"</span>"+pc2(st.b)+pc2(st.e)+"<span>"+st.up+"/"+st.n+"</span></div>"}).join("");
+  var sh=m.d1&&m.st?(m.d1.k+m.st.k):0,mix=m.side>0&&sh<0?"Fond haussier mais la journée et la semaine baissent : correction en cours, ou début de cassure."
+    :m.side<0&&sh>0?"Fond baissier mais la journée et la semaine montent : rebond en cours, ou début de retournement."
+    :m.side&&m.q&&m.q.k===m.side&&m.y&&m.y.k===m.side?"90 jours et l'année vont dans le sens de la tendance de fond.":"";
+  return'<article class="card tr"><div class="cap">Le marché sur chaque période</div><div class="spr hd"><span></span><span>Sens</span><span>BTC</span><span>ETH</span><span>Hausse</span></div>'+rows
+    +(mix?'<div class="side">'+mix+"</div>":"")+'<div class="sub">« Hausse » : nombre des 40 cryptos les plus échangées en spot sur Binance en hausse sur la période.</div></article>'}
+function cycDates(c){
+  var H0=HALV[HALV.length-1],at=function(mo){return H0+mo*MONTH},dm=function(t){return new Date(t).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})},now=Date.now();
+  var P=[["c-a","Hausse d'après-halving",0,12],["c-t","Fenêtre des sommets",12,18],["c-b","Phase baissière",18,30],["c-l","Zone des creux",30,42],["c-p","Avant le prochain halving",42,(NEXTH-H0)/MONTH]];
+  return'<div class="cap" style="margin-top:12px">Dates projetées de chaque phase</div>'+P.map(function(x){var a=at(x[2]),b=x[1]==="Avant le prochain halving"?NEXTH:at(x[3]),st=now>=b?"passée":now>=a?"en cours":"à venir",left=b-now;
+    return'<div class="cyd'+(st==="en cours"?" on":st==="passée"?" past":"")+'"><i class="'+x[0]+'"></i><span><b>'+x[1]+"</b><small>"+dm(a)+" → "+dm(b)+"</small></span><span>"+(st==="en cours"?"<b>en cours</b><small>fin projetée dans "+(left>60*864e5?Math.round(left/MONTH)+" mois":Math.max(1,Math.round(left/864e5))+" jours")+"</small>":st)+"</span></div>"}).join("")
+    +'<div class="sub">Projection au calendrier des cycles 2016 et 2020 (sommet 17 à 18 mois après le halving, creux environ 12 mois plus tard), à partir du halving du '+new Date(H0).toLocaleDateString("fr-FR")+". Repère historique, pas une prévision.</div>"}
+function cycView(m){
+  var c=m.cyc,mo=Math.min(47.9,c.mo),day=function(t){return new Date(t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"})};
+  var calUp=c.mo<18||c.mo>=42,syn=c.k==="up"?(calUp?"Tendance des prix et calendrier du cycle concordent : marché haussier.":"Les prix montent alors que le calendrier historique place cette période en phase de baisse ou de creux : signaux contradictoires, prudence.")
+    :c.k==="dn"?(calUp?"Les prix baissent en pleine fenêtre historique de hausse : signaux contradictoires.":"Tendance des prix et calendrier du cycle concordent : marché baissier.")
+    :"Signaux mitigés : la tendance des prix hésite autour de ses moyennes longues.";
+  var h='<article class="card tr"><div class="cap">Phase du marché</div><div class="gbig '+(c.k==="up"?"pos":c.k==="dn"?"neg":"")+'">'+c.regime+"</div>"
+    +'<div class="sub">'+(c.k==="up"?"Bitcoin au-dessus de ses moyennes 21 et 50 semaines, la première en hausse.":c.k==="dn"?"Bitcoin sous ses moyennes 21 et 50 semaines, la première en baisse.":"Signaux partagés entre les moyennes 21 et 50 semaines.")+"</div>"
+    +'<div class="cap" style="margin-top:6px">Position dans le cycle de 4 ans : '+fr(c.mo,0)+" mois après le halving d'avril 2024 · "+c.phase+"</div>"+'<div class="side '+(c.k==="up"&&calUp?"up":c.k==="dn"&&!calUp?"dn":"")+'" style="margin-top:2px">'+syn+"</div>"
+    +'<div class="cyl"><i style="width:25%" class="c-a"></i><i style="width:12.5%" class="c-t"></i><i style="width:25%" class="c-b"></i><i style="width:25%" class="c-l"></i><i style="width:12.5%" class="c-p"></i>'
+    +'<u class="hist" style="left:'+(17.3/48*100)+'%" title="Sommet 2017"></u><u class="hist" style="left:'+(18/48*100)+'%" title="Sommet 2021"></u>'
+    +'<u class="hist lo" style="left:'+(29.2/48*100)+'%" title="Creux 2018"></u><u class="hist lo" style="left:'+(30.3/48*100)+'%" title="Creux 2022"></u>'
+    +(c.moAth>=0&&c.moAth<48?'<u class="ath" style="left:'+(c.moAth/48*100)+'%"></u>':"")+'<b style="left:'+(mo/48*100).toFixed(1)+'%"></b></div>'
+    +'<div class="cyll"><span>halving</span><span>12</span><span>18</span><span>30</span><span>42 mois</span></div>'
+    +'<div class="legend2"><span><i class="c-a"></i>hausse</span><span><i class="c-t"></i>sommets</span><span><i class="c-b"></i>baisse</span><span><i class="c-l"></i>creux</span><span><i class="mk"></i>aujourd\'hui</span><span><i class="mk hist"></i>sommets et creux passés</span></div>'
+    +cycDates(c)+'</article>';
+  /* the committee's exit plan on the same calendar */
+  var fg=typeof D!=="undefined"&&D&&D.fng;
+  h+='<article class="card tr"><div class="cap">Ton plan de sortie et le cycle</div><div class="sub">Fin de cycle du plan : peur et avidité à 85 ou plus pendant 14 jours'+(fg&&fg.v!==null&&fg.v!==undefined?" (aujourd'hui "+fg.v+"/100"+(fg.run?", "+fg.run+" jour(s) de suite":"")+")":"")+". Date limite : 1er octobre 2029. Le calendrier historique place la fenêtre des sommets entre "+new Date(HALV[3]+12*MONTH).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+" et "+new Date(HALV[3]+18*MONTH).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+".</div></article>";
+  h+=altView(ALT,m);
+  var rows=[];
+  function row(label,val,cls,txt){rows.push('<div class="ind"><span>'+label+'</span><b class="'+(cls||"")+'">'+val+'</b><small>'+txt+"</small></div>")}
+  row("Record de Bitcoin",px(c.ath)+" $","",day(c.athT)+(c.moAth>=0?", "+fr(c.moAth,0)+" mois après le halving":""));
+  row("Recul depuis le record",sgn(c.dd,0)+" %",c.dd<-50?"neg":c.dd>-15?"pos":"","les bear markets de 2018 et 2022 ont reculé de −84\u00a0% et −77\u00a0%");
+  if(c.r200)row("Prix ÷ moyenne 200 semaines","×"+fr(c.r200,2),c.r200<1.2?"pos":c.r200>3?"neg":"","les creux de cycle passés se sont formés vers ×1");
+  if(c.mayer)row("Multiple de Mayer",fr(c.mayer,2),c.mayer<0.8?"pos":c.mayer>2.4?"neg":"","prix ÷ moyenne 200 jours : sous 0,8 zone de creux, au-dessus de 2,4 surchauffe");
+  if(c.pi)row("Indicateur Pi Cycle",fr(c.pi,2),c.pi>=0.95?"neg":"","le croisement à 1 a marqué les sommets de 2013, 2017 et 2021");
+  if(m.fng)row("Peur et avidité",m.fng.v+" · "+fngFr(m.fng.c),m.fng.v<=25?"pos":m.fng.v>=75?"neg":"","la peur extrême accompagne souvent les creux, l'avidité extrême les sommets");
+  h+='<article class="card tr"><div class="cap">Indicateurs de cycle</div>'+rows.join("")+"</article>";
+  h+='<article class="card tr"><div class="cap">Bitcoin en hebdomadaire (échelle log) · moyennes 21 semaines (jaune), 50 semaines (gris), 200 semaines (bleu)</div><canvas id="cyc-cv" class="mcv tall" aria-label="Bitcoin hebdomadaire et ses moyennes longues"></canvas></article>';
+  return h+'<div class="sub">Aux deux derniers cycles, le sommet est arrivé 17 à 18 mois après le halving et le creux environ 12 mois plus tard. Ce cycle de 4 ans ne repose que sur trois cycles complets : une régularité historique, pas une règle. Prochain halving estimé vers avril 2028.</div>'}
+function tk(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function prep(id){var cv=$(id);if(!cv||!cv.clientWidth)return null;var W=cv.clientWidth,H=cv.clientHeight,dp=window.devicePixelRatio||1;cv.width=W*dp;cv.height=H*dp;var g=cv.getContext("2d");g.scale(dp,dp);g.clearRect(0,0,W,H);return{g:g,W:W,H:H}}
+var MONO="500 10.5px ui-monospace,monospace";
+function drawMkt(){
+  var m=MKT;if(!m)return;
+  var c=prep("mkt-cv");
+  if(c){var g=c.g,s=m.breadth.series,n=s.length,AX=44,pw=c.W-AX,y=function(v){return c.H/2-v*(c.H/2-8)},bw=pw/n;
+    g.strokeStyle=tk("--line");g.lineWidth=1;g.beginPath();g.moveTo(0,y(0));g.lineTo(pw,y(0));g.stroke();
+    s.forEach(function(v,i){g.fillStyle=tk(v>=0?"--pos":"--neg");var y0=y(0),y1=y(v);g.fillRect(i*bw+bw*0.15,Math.min(y0,y1),bw*0.7,Math.max(1,Math.abs(y1-y0)))});
+    g.font=MONO;g.fillStyle=tk("--mute");g.textBaseline="middle";
+    g.fillText("+100 %",pw+4,y(1)+6);g.fillText("0",pw+4,y(0));g.fillText("−100 %",pw+4,y(-1)-6)}
+  c=prep("mkt-btc");
+  if(c){var gg=c.g,d=m.day,lo=Infinity,hi=-Infinity;d.forEach(function(r){[r[1],r[2],r[3]].forEach(function(v){if(v<lo)lo=v;if(v>hi)hi=v})});
+    var pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;var AX2=64,pw2=c.W-AX2,yy=function(v){return c.H-6-(v-lo)/(hi-lo)*(c.H-12)},xx=function(i){return i/(d.length-1)*pw2};
+    function ln(k,col,lw){gg.strokeStyle=col;gg.lineWidth=lw;gg.beginPath();d.forEach(function(r,i){if(i)gg.lineTo(xx(i),yy(r[k]));else gg.moveTo(xx(i),yy(r[k]))});gg.stroke()}
+    ln(3,tk("--mute"),1.2);ln(2,tk("--acc"),1.4);ln(1,tk("--text"),1.8);
+    gg.font=MONO;gg.fillStyle=tk("--mute");gg.textBaseline="middle";[lo+pad,(lo+hi)/2,hi-pad].forEach(function(v){gg.fillText(px(v),pw2+6,yy(v))})}
+  c=prep("cyc-cv");
+  if(c){var g3=c.g,w=m.week,L=Math.log,lo3=Infinity,hi3=-Infinity;w.forEach(function(r){for(var k=1;k<5;k++)if(r[k]){if(r[k]<lo3)lo3=r[k];if(r[k]>hi3)hi3=r[k]}});
+    lo3=L(lo3)-0.08;hi3=L(hi3)+0.08;var AX3=64,pw3=c.W-AX3,t0=w[0][0],t1=w[w.length-1][0],y3=function(v){return c.H-6-(L(v)-lo3)/(hi3-lo3)*(c.H-12)},x3=function(t){return(t-t0)/(t1-t0)*pw3};
+    HALV.forEach(function(t){if(t<t0)return;var x=x3(t);g3.strokeStyle=tk("--line");g3.setLineDash([3,4]);g3.lineWidth=1;g3.beginPath();g3.moveTo(x,0);g3.lineTo(x,c.H);g3.stroke();g3.setLineDash([]);
+      g3.fillStyle=tk("--mute");g3.font="500 9.5px ui-monospace,monospace";g3.textBaseline="top";g3.fillText("halving",x+3,4)});
+    function ln3(k,col,lw){g3.strokeStyle=col;g3.lineWidth=lw;g3.beginPath();var on=false;w.forEach(function(r){if(!r[k]){on=false;return}var x=x3(r[0]),y=y3(r[k]);if(on)g3.lineTo(x,y);else{g3.moveTo(x,y);on=true}});g3.stroke()}
+    ln3(4,"#6aa7ff",1.4);ln3(3,tk("--mute"),1.2);ln3(2,tk("--acc"),1.4);ln3(1,tk("--text"),1.8);
+    g3.font=MONO;g3.fillStyle=tk("--mute");g3.textBaseline="middle";
+    [Math.exp(lo3+0.08),Math.exp((lo3+hi3)/2),Math.exp(hi3-0.08)].forEach(function(v){g3.fillText(px(v).replace(/,\d+$/,""),pw3+6,y3(v))});
+    g3.textBaseline="alphabetic";g3.fillText(String(new Date(t0).getUTCFullYear()),2,c.H-4);var ty=String(new Date(t1).getUTCFullYear());g3.fillText(ty,pw3-g3.measureText(ty).width-2,c.H-4)}
+  var A=ALT;if(!A)return;
+  c=prep("alt-cv");
+  if(c&&A.series&&A.series.length>1){var g4=c.g,se=A.series,AX4=34,pw4=c.W-AX4,y4=function(v){return c.H-6-v/100*(c.H-12)},x4=function(i){return i/(se.length-1)*pw4};
+    g4.fillStyle="rgba(240,185,11,.16)";g4.fillRect(0,y4(25),pw4,y4(0)-y4(25));g4.fillStyle="rgba(106,167,255,.16)";g4.fillRect(0,y4(100),pw4,y4(75)-y4(100));
+    g4.strokeStyle=tk("--line");g4.lineWidth=1;g4.setLineDash([3,4]);[25,75].forEach(function(v){g4.beginPath();g4.moveTo(0,y4(v));g4.lineTo(pw4,y4(v));g4.stroke()});g4.setLineDash([]);
+    g4.strokeStyle=tk("--text");g4.lineWidth=2;g4.beginPath();se.forEach(function(r,i){if(i)g4.lineTo(x4(i),y4(r[1]));else g4.moveTo(x4(i),y4(r[1]))});g4.stroke();
+    var lx=x4(se.length-1),ly=y4(se[se.length-1][1]);g4.fillStyle=tk("--text");g4.beginPath();g4.arc(lx,ly,3.5,0,7);g4.fill();
+    g4.font=MONO;g4.fillStyle=tk("--mute");g4.textBaseline="middle";[0,25,75,100].forEach(function(v){g4.fillText(String(v),pw4+6,y4(v))})}
+  c=prep("eb-cv");
+  if(c&&A.eb&&A.eb.series.length>1){var g5=c.g,es=A.eb.series,lo5=Infinity,hi5=-Infinity;es.forEach(function(r){[r[1],r[2]].forEach(function(v){if(v){if(v<lo5)lo5=v;if(v>hi5)hi5=v}})});
+    var pad5=(hi5-lo5)*0.08||hi5*0.01;lo5-=pad5;hi5+=pad5;var AX5=64,pw5=c.W-AX5,y5=function(v){return c.H-6-(v-lo5)/(hi5-lo5)*(c.H-12)},x5=function(i){return i/(es.length-1)*pw5};
+    function ln5(k,col,lw){g5.strokeStyle=col;g5.lineWidth=lw;g5.beginPath();var on=false;es.forEach(function(r,i){if(!r[k]){on=false;return}if(on)g5.lineTo(x5(i),y5(r[k]));else{g5.moveTo(x5(i),y5(r[k]));on=true}});g5.stroke()}
+    ln5(2,tk("--acc"),1.4);ln5(1,tk("--text"),1.8);
+    g5.font=MONO;g5.fillStyle=tk("--mute");g5.textBaseline="middle";[lo5+pad5,(lo5+hi5)/2,hi5-pad5].forEach(function(v){g5.fillText(fr(v,4),pw5+6,y5(v))})}}
+
+/* ---------- actus : les titres récents qui peuvent faire bouger le marché, et ceux qui parlent de tes cryptos ---------- */
+var FEEDS=[["cryptoast","Cryptoast","fr"],["jdc","Journal du Coin","fr"],["cointribune","Cointribune","fr"],["cointelegraph","Cointelegraph","en"],["coindesk","CoinDesk","en"]];
+var NAMES={BTC:"bitcoin",ETH:"ethereum|ether",SOL:"solana",XRP:"xrp|ripple",BNB:"bnb",ADA:"cardano",DOGE:"dogecoin",AVAX:"avalanche",LINK:"chainlink",DOT:"polkadot",
+  TRX:"tron",LTC:"litecoin",SUI:"sui",INJ:"injective",FET:"fetch\\.ai|superintelligence alliance|artificial superintelligence",ONDO:"ondo",NEAR:"near protocol",APT:"aptos",ARB:"arbitrum",OP:"optimism",
+  HYPE:"hyperliquid",UNI:"uniswap",AAVE:"aave",TON:"toncoin",PEPE:"pepe",SHIB:"shiba",TAO:"bittensor",RENDER:"render network",SEI:"sei network",ETHFI:"ether\\.fi",CELO:"celo",PORTAL:"portal",ALT:"altlayer"};
+var TOPICS=[
+  ["Sécurité",3,/hack|pirat|exploit|faille|vol de|volé|stolen|drain|phishing|rug ?pull|unauthorized|compromis/i],
+  ["Régulation",3,/\bsec\b|cftc|régul|regul|interdi|\bban\b|bans |lawsuit|procès|plainte|sanction|mica|loi |législat|congress|sénat|senate|justice/i],
+  ["Macro",3,/\bfed\b|fomc|powell|taux directeur|taux d'intérêt|interest rate|rate cut|rate hike|baisse des taux|hausse des taux|inflation|\bcpi\b|\bpce\b|\bbce\b|\becb\b|banque du japon|bank of japan|\bboj\b|récession|recession|tarif|tariff|droits de douane|shutdown|treasury yield|rendement obligataire|bond yield|nonfarm|emploi américain|jobs report|chômage|unemployment|dollar index|\bdxy\b|pétrole|oil price/i],
+  ["Marché",3,/crash|effondre|krach|plunge|chute de|depeg|dépeg|halving|capitulation|sell-?off/i],
+  ["Institutionnels",3,/\betf\b|blackrock|fidelity|strategy|microstrategy|trésorerie|treasury|institutionnel|institutional|nasdaq|banque centrale|central bank/i],
+  ["Plateformes",2,/binance|coinbase|kraken|\bokx\b|bybit|mexc|listing|delist|retire de la cote|tether|usdt|usdc|stablecoin/i],
+  ["Plateformes",3,/delist|retire de la cote|suspend|gel des retraits|withdrawals? (paused|halted|suspended)|insolv|faillite|bankrupt|depeg|dépeg/i]];
+var TOPWHY={"Macro":"Taux, inflation, emploi, dollar : décident de l'appétit pour le risque, donc de la direction de tout le marché.","Régulation":"Décisions des autorités : peuvent faire décrocher ou décoller un jeton ou tout le secteur en quelques heures.",
+  "Sécurité":"Piratages et failles : ventes rapides sur le jeton touché, parfois sur tout le secteur.","Marché":"Krachs, ventes en chaîne, décrochages de stablecoins : volatilité immédiate, tes SL du plan de sortie peuvent être touchés.",
+  "Institutionnels":"ETF, gros acheteurs, trésoreries : flux d'achat ou de vente sur Bitcoin et Ether.","Plateformes":"Retraits de cote, suspensions, faillites : liquidité qui disparaît sur un jeton ou une plateforme."};
+var NOISE=/analyse technique|price prediction|prédiction|objectif de prix|chatgpt|comment acheter|how to buy|sponsor|communiqué|press release|airdrop guide|top \d+ |levier|leverage|futures|perp/i;
+var NEWS=null,newsBusy=false,newsAt=0;
+function txt(node,tag){var e=node.getElementsByTagName(tag)[0];return e?(e.textContent||"").trim():""}
+function clean(h){return String(h).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#8217;|&rsquo;/g,"'").replace(/&#\d+;|&[a-z]+;/g," ").replace(/\s+/g," ").trim()}
+function rate(it,my){
+  var s=it.title+" "+it.desc,score=0,tag="";
+  TOPICS.forEach(function(t){if(t[2].test(s)){if(t[1]>score||!tag)tag=t[0];score=Math.max(score,t[1])+(score?1:0)}});
+  if(/bitcoin|\bbtc\b|ethereum|\beth\b/i.test(it.title))score+=1;
+  if(NOISE.test(it.title))score-=3;
+  /* the ticker in capitals (« ALT », « SEI »), the project's name in any case (« Solana ») */
+  it.mine=my.filter(function(c){var t=c.replace(/[^A-Z0-9]/g,"");return new RegExp("\\b"+t+"\\b").test(it.title)||(NAMES[c]?new RegExp("\\b("+NAMES[c]+")\\b","i").test(it.title):false)});
+  if(it.mine.length)score+=2;
+  it.score=score;it.tag=tag||"Actualité"}
+function loadNews(force){
+  if(newsBusy||(!force&&NEWS&&Date.now()-newsAt<10*60e3))return;
+  newsBusy=true;paint();
+  var my=mine();
+  var feeds=Promise.all(FEEDS.map(function(f){
+    return fetch("/news/"+f[0]).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(x){
+      var doc=new DOMParser().parseFromString(x,"text/xml"),items=doc.getElementsByTagName("item"),out=[];
+      for(var i=0;i<items.length&&i<25;i++){var n=items[i],t=Date.parse(txt(n,"pubDate"));
+        var it={title:clean(txt(n,"title")),link:txt(n,"link"),t:isFinite(t)?t:0,desc:clean(txt(n,"description")).slice(0,220),src:f[1],lang:f[2]};
+        if(it.title&&/^https:\/\//.test(it.link))out.push(it)}
+      return out}).catch(nul)}));
+  Promise.all([feeds,fngGet().catch(nul),cg("global").catch(nul)]).then(function(a){
+    var all=[],dead=[],seen={},from=Date.now()-72*36e5;
+    a[0].forEach(function(l,i){if(!l){dead.push(FEEDS[i][1]);return}
+      l.forEach(function(it){var k=it.title.toLowerCase().slice(0,60);if(it.t<from||seen[k])return;seen[k]=1;rate(it,my);all.push(it)})});
+    all.sort(function(x,y){return y.t-x.t});
+    var fg=a[1]&&Array.isArray(a[1].data)?a[1].data.map(function(d){return{v:+d.value,c:d.value_classification}}).filter(function(d){return isFinite(d.v)}):[];
+    var g=a[2]&&a[2].data||null;
+    NEWS={items:all,dead:dead,fg:fg,chg:g&&isFinite(+g.market_cap_change_percentage_24h_usd)?+g.market_cap_change_percentage_24h_usd:null,
+      dom:g&&g.market_cap_percentage&&isFinite(+g.market_cap_percentage.btc)?+g.market_cap_percentage.btc:null,mine:my};
+    newsAt=Date.now();newsBusy=false;paint()})}
+function ago(t){var m=Math.round((Date.now()-t)/6e4);return m<60?"il y a "+Math.max(1,m)+" min":m<1440?"il y a "+Math.round(m/60)+" h":"il y a "+Math.round(m/1440)+" j"}
+function newsRow(it){
+  return'<a class="nw" href="'+esc(it.link)+'" target="_blank" rel="noopener"><span class="nwh"><span class="pill '+(it.score>=3?"hot":"")+'">'+esc(it.tag)+"</span>"
+    +it.mine.map(function(c){return'<span class="pill my">'+esc(c)+"</span>"}).join("")+'<span class="sub">'+esc(it.src)+(it.lang==="en"?" · en anglais":"")+" · "+ago(it.t)+"</span></span>"
+    +"<b>"+esc(it.title)+"</b></a>"}
+function vNews(){
+  if(!NEWS||Date.now()-newsAt>10*60e3)setTimeout(function(){loadNews(false)},0);
+  var n=NEWS,h='<div class="trh"><span class="sub">'+(newsBusy?"Chargement…":n?"Lues à "+hhmm(newsAt):"")+'</span><button type="button" class="btn small ghost" data-mk="refresh" style="margin-left:auto">Actualiser</button></div>';
+  if(!n)return h+'<div class="empty">'+(newsBusy?"Lecture des sources…":"Aucune actualité chargée.")+"</div>";
+  var fg=n.fg[0],tiles=[];
+  if(fg)tiles.push('<div><b class="'+(fg.v>=60?"pos":fg.v<=40?"neg":"")+'">'+fg.v+"/100</b><span>"+fngFr(fg.c)+'</span><div class="track fgt"><i style="left:'+fg.v+'%"></i></div></div>');
+  if(n.chg!==null)tiles.push('<div><b class="'+(n.chg>=0?"pos":"neg")+'">'+sgn(n.chg,1)+" %</b><span>marché crypto sur 24 h</span></div>");
+  if(n.dom!==null)tiles.push("<div><b>"+fr(n.dom,1)+" %</b><span>part du Bitcoin</span></div>");
+  h+='<div class="mk">';
+  if(tiles.length)h+='<div class="funnel plain" style="grid-template-columns:repeat('+tiles.length+',minmax(0,1fr))">'+tiles.join("")+"</div>";
+  if(fg&&n.fg.length>7)h+='<div class="sub">Indice peur et avidité : '+fg.v+" aujourd'hui, "+n.fg[7].v+" il y a une semaine"+(n.fg.length>=30?", "+n.fg[29].v+" il y a un mois":"")+".</div>";
+  var cand=n.items.filter(function(x){return x.score>=3&&!NOISE.test(x.title)}).sort(function(a,b){return b.score-a.score||b.t-a.t}),hot=[];
+  function words(t){return t.toLowerCase().replace(/[^a-zà-ÿ0-9 ]/g," ").split(/\s+/).filter(function(w){return w.length>4})}
+  cand.forEach(function(x){var w=words(x.title);if(hot.length>=10)return;
+    if(hot.some(function(y){if(y.tag!==x.tag)return false;var v=words(y.title),c=0;w.forEach(function(z){if(v.indexOf(z)>=0)c++});return c>=Math.min(3,Math.max(2,Math.floor(w.length/3)))}))return;hot.push(x)});
+  var my=n.items.filter(function(x){return x.mine.length&&hot.indexOf(x)<0&&!NOISE.test(x.title)}).slice(0,6),left=n.items.length-hot.length-my.length;
+  if(my.length)h+='<article class="card tr"><div class="cap">Sur tes cryptos ('+esc(n.mine.slice(0,14).join(", "))+")</div>"+my.map(newsRow).join("")+"</article>";
+  if(!n.items.length)h+='<div class="empty">Aucune source n\'a répondu. Vérifie ta connexion et appuie sur Actualiser.</div>';
+  else if(!hot.length)h+='<div class="empty">Rien d\'important ces 72 dernières heures : aucune nouvelle sur les taux, la régulation, un piratage ou un krach.</div>';
+  var groups={};hot.forEach(function(x){(groups[x.tag]=groups[x.tag]||[]).push(x)});
+  ["Macro","Régulation","Sécurité","Marché","Institutionnels","Plateformes"].forEach(function(k){var g=groups[k];if(!g)return;
+    h+='<article class="card tr"><div class="cap">'+k+" · "+g.length+'</div><div class="sub" style="margin-bottom:4px">'+TOPWHY[k]+"</div>"+g.map(newsRow).join("")+"</article>"});
+  if(left>0)h+='<div class="sub">'+left+" autres titres écartés : analyses de prix, promotions, trading à levier, actualités sans effet direct sur ton portefeuille.</div>";
+  h+='<div class="sub">Classement par mots-clés (piratage, régulation, banques centrales, ETF, plateformes…), pas par une lecture du contenu : un titre peut être mal classé, et l\'appli ne dit pas si une nouvelle est haussière ou baissière.'
+    +(n.dead.length?" Sources sans réponse : "+esc(n.dead.join(", "))+".":"")+" Touche un titre pour ouvrir l'article dans ton navigateur.</div></div>";
+  return h}
+
+/* ---------- profil long terme d'une crypto : données CoinGecko et DefiLlama, structure hebdomadaire Binance Spot ---------- */
+var FUND={sym:"",busy:false,res:null,err:""};
+function cleanSym(v){return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/USDT$/,"")}
+var llamaCache=null;
+function llama(id,sym){
+  function j(path){return fetch("/llama/"+path).then(function(r){if(!r.ok)throw{code:"http"};return r.json()})}
+  if(!llamaCache)llamaCache=Promise.all([j("v2/chains").catch(nul),j("protocols").catch(nul)]);
+  return llamaCache.then(function(a){
+    if(!a[0]&&!a[1]){llamaCache=null;return null}
+    var chain=0,proto=0,cat="";
+    (a[0]||[]).forEach(function(x){if(x&&(x.gecko_id===id||String(x.tokenSymbol||"").toUpperCase()===sym)&&+x.tvl>chain)chain=+x.tvl});
+    (a[1]||[]).forEach(function(x){if(x&&(x.gecko_id===id||String(x.symbol||"").toUpperCase()===sym)&&+x.tvl>0){proto+=+x.tvl;if(!cat&&x.category)cat=x.category}});
+    return{tvl:Math.max(chain,proto),kind:chain>=proto&&chain>0?"chain":"proto",cat:cat}})}
+function fundamental(name){
+  if(FUND.busy||!name)return;
+  FUND={sym:name,busy:true,res:null,err:""};paint();
+  var pc=cg("search?query="+encodeURIComponent(name)).then(function(d){
+    var c=((d&&d.coins)||[]).filter(function(x){return String(x.symbol).toUpperCase()===name})
+      .sort(function(a,b){return(a.market_cap_rank||1e9)-(b.market_cap_rank||1e9)})[0];
+    if(!c)throw{code:"nocoin"};
+    return cg("coins/"+encodeURIComponent(c.id)+"?localization=false&tickers=false&community_data=true&developer_data=true&sparkline=false")
+  }).catch(function(e){return{err:(e&&e.code)||"http"}});
+  var pw=Promise.all([klines(name+"USDT","1w",300,4),name==="BTC"?null:klines("BTCUSDT","1w",300,4).catch(nul)]).catch(nul);
+  var pl=pc.then(function(c){return c&&c.id?llama(c.id,name):null}).catch(nul);
+  Promise.all([pc,pw,pl]).then(function(a){
+    FUND.busy=false;
+    if(a[0].err&&!a[1]){FUND.err=name+" est introuvable, ou les sources de données ne répondent pas. Vérifie le symbole et réessaie dans une minute.";paint();return}
+    FUND.res=fundModel(name,a[0],a[1],a[2]);paint()})}
+function fundModel(sym,c,w,ll){
+  var md=(c&&c.market_data)||{},it=[],m={sym:sym,name:c&&c.name||sym,cgErr:c&&c.err||null};
+  function u(o){return o&&isFinite(+o.usd)&&+o.usd>0?+o.usd:null}
+  function add(label,pts,max,text){it.push({label:label,pts:pts,max:max,text:text,k:pts>=0.7*max?"ok":pts>=0.4*max?"mid":"no"})}
+  m.rank=c&&c.market_cap_rank||null;m.mc=u(md.market_cap);m.fdv=u(md.fully_diluted_valuation);m.volu=u(md.total_volume);
+  m.circ=+md.circulating_supply||null;m.max=+md.max_supply||null;m.total=+md.total_supply||null;m.ath=u(md.ath);
+  m.dd=md.ath_change_percentage&&isFinite(+md.ath_change_percentage.usd)?+md.ath_change_percentage.usd:null;
+  m.cats=((c&&c.categories)||[]).filter(Boolean).slice(0,4);
+  m.desc=c&&c.description&&c.description.en?String(c.description.en).replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim().slice(0,300):"";
+  var born=c&&c.genesis_date?Date.parse(c.genesis_date):null;
+  if(m.rank)add("Taille",m.rank<=10?20:m.rank<=50?16:m.rank<=100?12:m.rank<=300?7:3,20,"Rang n°"+m.rank+" par capitalisation"+(m.mc?" ("+money(m.mc)+")":""));
+  var cap=m.max||m.total,dil=m.fdv&&m.mc?m.fdv/m.mc:cap&&m.circ?cap/m.circ:null;
+  if(dil){m.circPct=Math.min(100,100/dil);
+    add("Dilution",dil<=1.1?20:dil<=1.5?14:dil<=2.5?8:2,20,fr(m.circPct,0)+" % de l'offre déjà en circulation"+(dil>1.1?" : le reste arrivera sur le marché":"")+(m.max?"":" (offre sans plafond)"))}
+  if(m.volu&&m.mc){var tv=m.volu/m.mc*100;add("Liquidité",tv>=5?10:tv>=2?7:tv>=0.5?4:1,10,"Volume 24 h égal à "+fr(tv,1)+" % de la capitalisation")}
+  var k=w&&w[0],btc=w&&w[1];
+  if(!born&&k&&k.length)born=k[0].t;
+  if(born){var age=(Date.now()-born)/31557600000;
+    add("Ancienneté",age>=5?10:age>=3?7:age>=1?4:1,10,(c&&c.genesis_date?"Existe depuis ":"Cotée sur Binance depuis ")+(age>=1?fr(age,1)+" ans":Math.round(age*12)+" mois"))}
+  if(k&&k.length){
+    var cl=k.map(function(x){return x.c}),n=cl.length,p=cl[n-1];m.price=p;m.k=k;
+    if(n>=30){var e20=ema(cl,20),e50=ema(cl,Math.min(50,n-1));m.e20=e20;m.e50=e50;
+      var a=e20[n-1],b=e50[n-1],pts=p>a&&a>b?20:p>b?12:p>a?8:3;
+      add("Tendance long terme",pts,20,pts===20?"Prix au-dessus de ses moyennes 20 et 50 semaines, orientées à la hausse":pts===12?"Prix au-dessus de sa moyenne 50 semaines, mais tendance hésitante":pts===8?"Rebond en cours sous la moyenne 50 semaines":"Prix sous ses moyennes 20 et 50 semaines")}
+    else add("Tendance long terme",5,20,"Historique trop court ("+n+" semaines) pour juger la tendance");
+    if(btc&&btc.length>=13&&n>=13){var span=Math.min(52,n-1,btc.length-1),ps=p/cl[n-1-span]-1,pb=btc[btc.length-1].c/btc[btc.length-1-span].c-1,df=(ps-pb)*100;
+      m.perf=ps*100;
+      add("Force face au BTC",df>=20?10:df>=-20?6:2,10,(df>=0?"Fait mieux":"Fait moins bien")+" que le BTC de "+fr(Math.abs(df),0)+" points sur "+span+" semaines ("+sgn(ps*100,0)+" % contre "+sgn(pb*100,0)+" %)")}
+    if(m.dd===null){var hi=Math.max.apply(null,k.map(function(x){return x.h}));m.dd=(p/hi-1)*100;m.ath=hi;m.ddLocal=true}}
+  if(m.dd!==null){var d=-m.dd;
+    add("Tenue du prix",d<=30?10:d<=60?7:d<=85?4:1,10,fr(d,0)+" % sous son plus haut"+(m.ddLocal?" depuis sa cotation sur Binance":" historique"));
+    m.back=d<99.9?100/(100-d):null}
+  var dv=(c&&c.developer_data)||{},cm=(c&&c.community_data)||{},lk=(c&&c.links)||{},pil=[];
+  function lvl(pts,max){return pts>=0.7*max?"Fort":pts>=0.4*max?"Moyen":"Faible"}
+  if(c&&!c.err){
+    var repo=lk.repos_url&&lk.repos_url.github&&lk.repos_url.github.filter(Boolean)[0],site=lk.homepage&&lk.homepage.filter(Boolean)[0];
+    var commits=+dv.commit_count_4_weeks||0,contrib=+dv.pull_request_contributors||0,stars=+dv.stars||0;
+    var open=[site?"site officiel":"",lk.whitepaper?"livre blanc":"",repo?"code public":"",lk.twitter_screen_name?"compte X":""].filter(Boolean);
+    var tp=!repo?2:commits>=100?15:commits>=30?11:commits>=5?6:commits>0?3:(contrib>=50||stars>=1000)?6:2;
+    add("Équipe",tp,15,!repo?"Aucun dépôt de code public référencé : activité de l'équipe invérifiable":
+      commits>0?commits+" modifications de code en 4 semaines"+(contrib?", "+fr(contrib,0)+" contributeurs":""):
+      "Dépôt public"+(stars?" ("+fr(stars,0)+" étoiles)":"")+", activité récente non mesurée");
+    add("Transparence",Math.round(open.length/4*5),5,open.length?"Publie : "+open.join(", "):"Ni site, ni livre blanc, ni code référencés");
+    pil.push(["Équipe",lvl(tp+Math.round(open.length/4*5),20)]);
+    var meme=m.cats.some(function(x){return/meme/i.test(x)}),tvl=ll&&ll.tvl>0?ll.tvl:0,pp=null;
+    if(meme){pp=2;add("Produit",2,15,"Memecoin : pas de produit, la valeur repose sur la communauté")}
+    else if(tvl&&m.mc){var tr=tvl/m.mc;pp=tr>=0.5?15:tr>=0.1?11:tr>=0.02?7:4;m.tvl=tvl;
+      add("Produit",pp,15,money(tvl)+" déposés "+(ll.kind==="chain"?"sur sa blockchain":"dans le protocole"+(ll.cat?" ("+ll.cat+")":""))+", soit "+fr(tr*100,0)+" % de la capitalisation")}
+    pil.push(["Produit",pp===null?"Non mesuré":lvl(pp,15)]);
+    var tw=+cm.twitter_followers||0,wl=+c.watchlist_portfolio_users||0,rd=+cm.reddit_subscribers||0,tg=+cm.telegram_channel_user_count||0,ap=null,parts=[];
+    if(tw)parts.push(fr(tw,0)+" abonnés sur X");if(rd)parts.push(fr(rd,0)+" sur Reddit");if(tg)parts.push(fr(tg,0)+" sur Telegram");if(wl)parts.push(fr(wl,0)+" suivis sur CoinGecko");
+    if(tw||wl){ap=Math.max(tw>=1e6?10:tw>=3e5?8:tw>=1e5?6:tw>=2e4?3:1,wl>=1e6?10:wl>=2e5?7:wl>=5e4?4:1);add("Adoption",ap,10,parts.join(", "))}
+    pil.push(["Adoption",ap===null?"Non mesuré":lvl(ap,10)])}
+  m.pillars=pil;
+  var got=0,max=0;it.forEach(function(x){got+=x.pts;max+=x.max});
+  m.items=it;m.score=max?Math.round(got/max*100):0;m.partial=max<80;
+  m.verdict=m.score>=70?"Profil solide":m.score>=50?"Profil moyen":"Profil fragile ou spéculatif";
+  return m}
+function vFund(){
+  var my=mine(),h='<form id="mk-fund" class="askf"><input id="fund-sym" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Symbole, par exemple ETH" value="'+esc(FUND.sym)+'"><button class="btn small" type="submit">Analyser</button></form>';
+  if(my.length)h+='<div class="seg">'+my.map(function(s){return'<button type="button" data-fund="'+esc(s)+'" aria-pressed="'+(s===FUND.sym)+'">'+esc(s)+"</button>"}).join("")+"</div>";
+  if(FUND.busy)return h+'<div class="empty">Recherche de '+esc(FUND.sym)+" en cours…</div>";
+  if(FUND.err)return h+'<div class="empty">'+esc(FUND.err)+"</div>";
+  var m=FUND.res;
+  if(!m)return h+'<div class="empty">Choisis une de tes cryptos ou saisis un symbole : capitalisation, dilution, tendance sur plusieurs années, équipe, produit, adoption et une note de solidité sur 100.</div>';
+  var st=m.score>=70?"pos":m.score>=50?"warn":"neg",ord={ok:0,mid:1,no:2};
+  h+='<div class="mk"><article class="card tr"><div class="trh"><span class="score '+st+'">'+m.score+'</span><span><b style="font-size:18px">'+esc(m.name)+'</b> <span class="sub">'+esc(m.sym)+'</span><br><b class="'+st+'">'+m.verdict+'</b><br><span class="sub">'+(m.rank?"Rang n°"+m.rank+" · ":"")+(m.price?"Prix "+px(m.price)+" $":"")+"</span></span></div>";
+  if(m.partial)h+='<div class="hbox warn">Note partielle : '+(m.cgErr==="rate"?"la source des données fondamentales limite les requêtes, réessaie dans une minute.":m.cgErr?"données fondamentales indisponibles pour ce symbole, seule la structure de prix est notée.":"historique de prix insuffisant sur Binance.")+"</div>";
+  var tiles=[];
+  if(m.mc)tiles.push([money(m.mc),"capitalisation"]);
+  if(m.fdv)tiles.push([money(m.fdv),"valorisation diluée"]);
+  if(m.circPct)tiles.push([fr(m.circPct,0)+" %","offre en circulation"]);
+  if(m.dd!==null)tiles.push([sgn(m.dd,0)+" %","depuis le plus haut"]);
+  if(tiles.length)h+='<div class="funnel plain" style="grid-template-columns:repeat('+Math.min(2,tiles.length)+',minmax(0,1fr))">'+tiles.map(function(t){return"<div><b>"+t[0]+"</b><span>"+t[1]+"</span></div>"}).join("")+"</div>";
+  if(m.pillars&&m.pillars.length)h+='<div class="pil">'+m.pillars.map(function(x){return'<div class="'+(x[1]==="Fort"?"hi":x[1]==="Faible"?"lo":"")+'"><span>'+x[0]+"</span><b>"+x[1]+"</b></div>"}).join("")+"</div>";
+  if(m.k)h+='<div><div class="cap">Prix hebdomadaire · moyenne 20 semaines (jaune) et 50 semaines (gris)</div><canvas id="fcv" class="mcv" aria-label="Prix hebdomadaire et moyennes mobiles"></canvas></div>';
+  if(m.back&&m.back>1.05)h+='<div class="hbox">Retour au plus haut '+(m.ath?"("+px(m.ath)+" $) ":"")+"= <b>×"+fr(m.back,1)+"</b> depuis le prix actuel. Repère théorique, pas une prévision.</div>";
+  var x=typeof coinStats==="function"&&SYMS.indexOf(m.sym)>=0?coinStats(m.sym):null;
+  if(x&&x.q>0&&x.avg&&m.price)h+='<div class="hbox">Ton prix de revient : <b>'+px(x.avg)+" $</b> ("+sgn((m.price/x.avg-1)*100,0)+" % aujourd'hui)"+(x.next!==null?" · prochain palier "+px(x.next)+" $ (×"+fr(x.next/m.price,2)+")":"")+".</div>";
+  h+='<div><div class="cap">Grille de lecture</div><ul class="why">'+m.items.slice().sort(function(a,b){return ord[a.k]-ord[b.k]}).map(function(y){
+    return'<li class="'+(y.k==="ok"?"":y.k)+'"><span><b>'+y.label+"</b> "+y.pts+"/"+y.max+" · "+esc(y.text)+"</span></li>"}).join("")+"</ul></div>";
+  if(m.cats.length)h+='<div class="seg">'+m.cats.map(function(y){return'<span class="st">'+esc(y)+"</span>"}).join("")+"</div>";
+  if(m.desc)h+='<div class="sub">'+esc(m.desc)+"… (description CoinGecko, en anglais)</div>";
+  h+='<div class="sub">Équipe, produit et adoption sont jugés sur des indices mesurables : activité du code, valeur déposée, taille de la communauté. L\'appli ne sait pas qui sont les fondateurs, ni si le produit est bon. Pour un avis argumenté, copie la demande ci-dessous et colle-la dans Claude.</div>'
+    +'<button class="btn ghost" type="button" data-mk="ask">Copier la demande d\'analyse pour Claude</button></article></div>';
+  return h}
+function drawFund(){var m=FUND.res,cv=$("fcv");
+  if(!m||!m.k||!cv||!cv.clientWidth)return;var c=prep("fcv"),g=c.g,W=c.W,H=c.H;
+  var cl=m.k.map(function(x){return x.c}),n=cl.length,lo=Math.min.apply(null,cl),hi=Math.max.apply(null,cl),pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
+  var AX=64,pw=W-AX;function y(v){return H-6-(v-lo)/(hi-lo)*(H-12)}function x(i){return n>1?i/(n-1)*pw:0}
+  function line(arr,colr,lw){if(!arr)return;g.strokeStyle=colr;g.lineWidth=lw;g.beginPath();arr.forEach(function(v,i){if(i)g.lineTo(x(i),y(v));else g.moveTo(x(i),y(v))});g.stroke()}
+  line(m.e50,tk("--mute"),1.2);line(m.e20,tk("--acc"),1.4);line(cl,tk("--text"),1.8);
+  var xs=typeof coinStats==="function"&&SYMS.indexOf(m.sym)>=0?coinStats(m.sym):null;
+  if(xs&&xs.avg&&xs.avg>lo&&xs.avg<hi){g.strokeStyle=tk("--blue");g.setLineDash([4,3]);g.lineWidth=1.2;g.beginPath();g.moveTo(0,y(xs.avg));g.lineTo(pw,y(xs.avg));g.stroke();g.setLineDash([]);
+    g.fillStyle=tk("--blue");g.font=MONO;g.fillText("PRU",4,y(xs.avg)-4)}
+  g.font=MONO;g.textBaseline="middle";g.fillStyle=tk("--mute");
+  [lo+pad,(lo+hi)/2,hi-pad].forEach(function(v){g.fillText(px(v),pw+6,y(v))})}
+
+/* ---------- Earn et staking : taux publics (OKX, DefiLlama), ce que tes cryptos rapporteraient, comment faire ----------
+   Radar Spot ne se connecte à aucun compte : les taux Binance Earn, qui demandent une clé, ne sont pas lus ici */
+var EARN={a:"",busy:false,err:"",res:{},sel:{}},LLAMA=null,llamaP=null;
+var STK={ETH:["ETH","WETH","STETH","WSTETH","RETH","WBETH","CBETH","METH","OSETH","ETHX","SFRXETH"],SOL:["SOL","JITOSOL","MSOL","BNSOL","JUPSOL","BSOL","INF","SSOL","HSOL"],
+  BTC:["BTC","WBTC","CBBTC","BTCB","TBTC"],BNB:["BNB","WBNB","SLISBNB","BNBX"],AVAX:["AVAX","SAVAX","GGAVAX"]};
+var SRCN={okx:"OKX",defi:"DeFi"};
+function apr0(v){v=+v;if(!isFinite(v)||v<=0)return 0;return v>1.5?v/100:v}
+function defiPools(){
+  if(LLAMA&&Date.now()-LLAMA.at<60*60e3)return Promise.resolve(LLAMA.list);
+  if(llamaP)return llamaP;
+  llamaP=fetch("/yields/pools").then(function(r){if(!r.ok)throw{code:"http"};return r.json()}).then(function(d){
+    var list=(d&&Array.isArray(d.data)?d.data:[]).filter(function(p){return p&&p.exposure==="single"&&p.ilRisk==="no"&&!p.outlier&&+p.tvlUsd>=2e6&&+p.apy>0})
+      .map(function(p){return{s:String(p.symbol||"").toUpperCase(),p:String(p.project||""),c:String(p.chain||""),tvl:+p.tvlUsd,apy:+p.apy,rw:+p.apyReward||0}});
+    LLAMA={at:Date.now(),list:list};llamaP=null;return list},function(e){llamaP=null;throw e});
+  return llamaP}
+function nice(p){return p.split("-").map(function(w){return w.charAt(0).toUpperCase()+w.slice(1)}).join(" ").replace(/ V(\d)$/," v$1")}
+function earnData(a){
+  var c=EARN.res[a];if(c&&Date.now()-c.at<20*60e3)return Promise.resolve(c);
+  function okx(p){return fetch("/okx/api/v5/finance/"+p).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){return d&&String(d.code)==="0"&&Array.isArray(d.data)?d.data:null}).catch(nul)}
+  return Promise.all([okx("savings/lending-rate-summary?ccy="+a),a==="ETH"||a==="SOL"?okx("staking-defi/"+a.toLowerCase()+"/apy-history?days=7"):null,defiPools().catch(nul)]).then(function(r){
+    var o=[];
+    var ol=r[0]&&r[0][0];if(ol){var ap1=apr0(ol.estRate)||apr0(ol.avgRate);if(ap1)o.push({src:"okx",kind:"flex",label:"Simple Earn flexible",apr:ap1,how:"okxflex"})}
+    if(r[1]&&r[1].length){var ly=r[1].slice().sort(function(x,y){return(+y.ts)-(+x.ts)})[0],ap2=apr0(ly.rate);
+      if(ap2)o.push({src:"okx",kind:"liq",label:"Staking "+(a==="ETH"?"ETH (BETH)":"SOL (OKSOL)"),apr:ap2,tok:a==="ETH"?"BETH":"OKSOL",how:"okxstake"})}
+    if(Array.isArray(r[2])){var al=STK[a]||[a,"W"+a,"ST"+a],ps=r[2].filter(function(p){return al.indexOf(p.s)>=0&&p.apy<60});
+      var big=ps.filter(function(p){return p.tvl>=1e7});if(big.length>=2)ps=big;
+      ps.sort(function(x,y){return y.apy-x.apy});
+      ps.slice(0,3).forEach(function(p){o.push({src:"defi",kind:"defi",label:nice(p.p)+" · "+p.c,apr:p.apy/100,tvl:p.tvl,chain:p.c,proj:nice(p.p),sym:p.s,rw:p.rw,how:"defi"})})}
+    o.sort(function(x,y){return(x.src==="defi"?1:0)-(y.src==="defi"?1:0)||y.apr-x.apr});
+    var d={at:Date.now(),a:a,opts:o};EARN.res[a]=d;return d})}
+function heldQ(a){if(typeof coinStats!=="function"||SYMS.indexOf(a)<0)return{q:0,usd:0};var x=coinStats(a);return{q:x.q,usd:x.val||0}}
+function loadEarn(a){a=cleanSym(a);if(!a||EARN.busy)return;EARN.a=a;EARN.err="";EARN.busy=true;paint();
+  earnData(a).then(function(){EARN.busy=false;EARN.sel[a]=0;paint()},function(e){EARN.busy=false;EARN.err=why(e);paint()})}
+function howTo(o,a){
+  var pr="Payé en "+a+" : si son prix baisse, tu perds en dollars malgré les intérêts",away=["Envoie d'abord tes "+a+" vers OKX (Retrait sur Binance, Dépôt sur OKX) : vérifie bien le réseau et les frais de retrait."];
+  if(o.how==="okxflex")return{s:away.concat(["Dans l'appli OKX, ouvre Earn, puis Simple Earn.","Cherche « "+a+" » et souscris en flexible.","Tes "+a+" sont prêtés aux traders sur marge d'OKX : le taux suit leur demande et bouge souvent.","Retrait possible à tout moment."]),
+      r:["Taux variable selon la demande",pr,"Fonds confiés à OKX","Frais de retrait depuis Binance"]};
+  if(o.how==="okxstake")return{s:away.concat(["Dans l'appli OKX, ouvre Earn, puis On-chain Earn.","Choisis le staking "+a+" : tu reçois du "+o.tok+".","Le rendement s'ajoute chaque jour.","Pour sortir, revends le "+o.tok+" ou demande le retrait (délai possible)."]),
+      r:["Fonds confiés à OKX",pr,"Frais de retrait depuis Binance"]};
+  return{s:["Niveau avancé : il te faut un portefeuille auto-hébergé, par exemple Binance Wallet dans l'appli Binance.","Envoie tes "+a+" sur le réseau "+o.chain+(o.sym!==a?", puis échange-les contre du "+o.sym:"")+". Chaque envoi coûte des frais de réseau.","Ouvre "+o.proj+" depuis le navigateur du portefeuille, connecte-le et dépose tes "+o.sym+".","Personne ne peut annuler une erreur : vérifie l'adresse et le réseau avant chaque envoi."],
+    r:["Risque de piratage du protocole","Frais de réseau","Aucun service client",pr].concat(o.rw>0?["Une partie payée en jetons de récompense, qui peuvent chuter"]:[])}}
+function vEarn(){
+  var my=mine(),a=EARN.a,d=a&&EARN.res[a],h='<form id="mk-earn" class="askf"><input id="earn-sym" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Crypto, par exemple SOL" value="'+esc(a)+'"><button class="btn small" type="submit">Voir</button></form>';
+  if(my.length)h+='<div class="seg">'+my.map(function(s){return'<button type="button" data-earn="'+esc(s)+'" aria-pressed="'+(s===a)+'">'+esc(s)+"</button>"}).join("")+"</div>";
+  if(EARN.busy)h+='<div class="empty">Recherche des offres pour '+esc(a)+"…</div>";
+  else if(EARN.err)h+='<div class="empty">'+esc(EARN.err)+"</div>";
+  else if(d){var held=heldQ(a),u=held.q>0?held.usd/held.q:0;
+    h+='<div class="mk"><article class="card tr"><div class="trh"><b style="font-size:18px">'+esc(a)+'</b><span class="sub" style="margin-left:auto">'+(held.q?"tu détiens "+q4(held.q)+" "+esc(a)+(held.usd?" ≈ "+usd0(held.usd):""):"")+"</span></div>";
+    if(!d.opts.length)h+='<div class="sub">Aucune offre publique trouvée pour '+esc(a)+" chez OKX ni dans les grands protocoles DeFi. Regarde aussi dans l'appli Binance, rubrique Earn : Binance ne publie ses taux qu'aux comptes connectés.</div></article></div>";
+    else{var sel=Math.min(EARN.sel[a]||0,d.opts.length-1),so=d.opts[sel],best=d.opts[0],mx=0;d.opts.forEach(function(o){if(o.apr>mx)mx=o.apr});
+      h+='<div class="gbig pos">'+fr(best.apr*100,2)+' %</div><div class="sub">par an · meilleure offre trouvée : '+SRCN[best.src]+" "+esc(best.label)+"</div>"
+        +(held.q&&u?'<div class="funnel plain two"><div><b class="pos">+'+q4(held.q*best.apr)+" "+esc(a)+"</b><span>par an, soit ≈ "+usd0(held.q*best.apr*u)+"</span></div><div><b>≈ "+usd0(held.q*best.apr*u/12)+"</b><span>par mois</span></div></div>":'<div class="sub">Pour 1 000 $ de '+esc(a)+" placés : ≈ "+usd0(1000*best.apr)+" par an.</div>")
+        +'<div class="cap">Toutes les offres · touche une ligne pour savoir comment faire</div>'+d.opts.map(function(o,i){
+          return'<button type="button" class="opt" data-eo="'+i+'" aria-pressed="'+(i===sel)+'"><span><b>'+SRCN[o.src]+" · "+esc(o.label)+"</b><small>"+(o.kind==="defi"?"TVL "+money(o.tvl)+(o.sym!==a?" · via "+esc(o.sym):""):o.kind==="liq"?"jeton "+o.tok+", revendable":"retrait à tout moment")+'</small></span><span class="oa"><b>'+fr(o.apr*100,2)+' %</b><i style="width:'+(mx?Math.max(4,o.apr/mx*100):4).toFixed(0)+'%"></i></span></button>'}).join("")+"</article>";
+      var g=howTo(so,a);
+      h+='<article class="card tr"><div class="cap">Comment faire · '+SRCN[so.src]+" "+esc(so.label)+'</div><ol class="steps">'+g.s.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+'</ol><div class="seg">'+g.r.map(function(x){return'<span class="st">'+esc(x)+"</span>"}).join("")+"</div></article></div>"}}
+  else h+='<div class="empty">Touche une de tes cryptos : l\'appli compare les taux publics d\'OKX et des plus gros protocoles DeFi, calcule ce que ça te rapporterait et explique comment faire.</div>';
+  return h+'<div class="sub">Taux lus en direct chez OKX et DefiLlama : ils changent chaque jour. Les taux Binance Earn ne sont visibles que dans l\'appli Binance (Radar Spot ne se connecte à aucun compte). Les intérêts sont payés dans la crypto placée, donc ta valeur en dollars suit toujours son prix. Ce ne sont pas des conseils financiers.</div>'}
+
+/* ---------- simulateur de prix moyen : ce que feraient un ou plusieurs achats, sans rien enregistrer ---------- */
+var SIM={sym:"",rows:[["",""],["",""]]};
+function vSim(){
+  var my=typeof SYMS!=="undefined"?SYMS:[],sym=SIM.sym||my[0]||"";SIM.sym=sym;
+  var h='<div class="f"><label>Crypto</label><select id="sim-sym">'+my.map(function(s){return"<option"+(s===sym?" selected":"")+">"+esc(s)+"</option>"}).join("")+"</select></div>"
+    +'<div class="sub">Achats envisagés (prix en $, quantité). Rien n\'est enregistré.</div>'
+    +SIM.rows.map(function(r,i){return'<div class="two"><div class="f"><input data-sim="'+i+'p" inputmode="decimal" placeholder="Prix $" value="'+esc(r[0])+'"></div><div class="f"><input data-sim="'+i+'q" inputmode="decimal" placeholder="Quantité" value="'+esc(r[1])+'"></div></div>'}).join("")
+    +'<button type="button" class="btn small ghost" data-mk="simadd">+ un achat</button><button type="button" class="btn small ghost" data-mk="simpx">Prix du jour sur le 1er</button>'
+    +'<div class="prev" id="sim-out"></div>';
+  return h}
+function simOut(){var el=$("sim-out");if(!el)return;var sym=SIM.sym,x=coinStats(sym),q=0,c=0;
+  SIM.rows.forEach(function(r){var p=num(r[0]),n=num(r[1]);if(p>0&&n>0){q+=n;c+=p*n}});
+  if(!q){el.innerHTML='<div class="sub">Saisis au moins un prix et une quantité.</div>';return}
+  var nq=x.q+q,na=(x.cost+c)/nq,p=x.p,nl=x.held.length?x.held.reduce(function(s,l){return s+l.qty*l.sell},0):0;
+  var be=na,gainPlan=nl+0-(x.cost+c),pct=isFinite(p)?(p/na-1)*100:null;
+  el.innerHTML="<div><span>Montant à investir</span><b>"+usd(c)+"</b></div>"
+    +"<div><span>Prix moyen d'achat envisagé</span><b>"+pru(c/q)+"</b></div>"
+    +"<div><span>Prix de revient "+esc(sym)+"</span><b>"+(x.avg?pru(x.avg)+" → ":"")+pru(na)+"</b></div>"
+    +(x.avg?"<div><span>Baisse du prix de revient</span><b class=\"pos\">"+sgn((na/x.avg-1)*100,1)+" %</b></div>":"")
+    +"<div><span>Quantité détenue</span><b>"+qty(x.q)+" → "+qty(nq)+"</b></div>"
+    +(pct!==null?"<div><span>Au prix du jour ("+px(p)+" $)</span><b class=\""+(pct>=0?"pos":"neg")+"\">"+sgn(pct,1)+" %</b></div>":"")
+    +(x.next!==null?"<div><span>Prochain palier "+px(x.next)+" $</span><b>"+sgn((x.next/na-1)*100,0)+" % au-dessus du nouveau PRU</b></div>":"")
+    +"<div><span>Objectif de break-even</span><b>"+usd(goal(),0)+" → "+usd(goal()+c,0)+"</b></div>"}
+
+/* ---------- Portefeuille vs BTC : l'évolution de la valeur du portefeuille comparée au Bitcoin, et sa valeur en BTC ---------- */
+var PVB={k:null,at:0,err:""};
+function vPvb(){
+  var H=D.hist;if(!PVB.k||Date.now()-PVB.at>30*60e3){if(!PVB.busy){PVB.busy=true;klines("BTCUSDT","1d",400,10).then(function(k){PVB.k=k;PVB.at=Date.now();PVB.busy=false;PVB.err="";if(view==="pvb")paint()},function(e){PVB.busy=false;PVB.err=why(e);if(view==="pvb")paint()})}}
+  if(!PVB.k)return'<div class="empty">'+(PVB.err?esc(PVB.err):"Lecture du Bitcoin…")+"</div>";
+  var bt={};PVB.k.forEach(function(k){var d=new Date(k.t);bt[d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")]=k.c});
+  var last=PVB.k[PVB.k.length-1].c,rows=H.filter(function(h){return bt[h.d]>0||h.d===today()}).map(function(h){return{d:h.d,v:h.tot,b:bt[h.d]||last}});
+  if(rows.length<2)return'<div class="empty">Il faut au moins deux jours de valeur dans l\'historique pour comparer au Bitcoin. L\'appli en note une par jour.</div>';
+  var f=rows[0],l=rows[rows.length-1],pv=(l.v/f.v-1)*100,pb=(l.b/f.b-1)*100,inB=l.v/l.b;
+  var h='<section class="hero"><div class="lbl">Valeur du portefeuille en Bitcoin</div><div class="big">'+fr(inB,inB>=1?3:4)+' <span style="font-size:20px">BTC</span></div><div class="row"><span>depuis le '+dfr(f.d)+' : <b class="'+(pv>=0?"pos":"neg")+'">portefeuille '+sgn(pv,1)+' %</b></span><span>Bitcoin <b class="'+(pb>=0?"pos":"neg")+'">'+sgn(pb,1)+" %</b></span></div>"
+    +'<div class="row sub" style="margin-top:6px">'+(pv>=pb?"Ton portefeuille fait mieux que le Bitcoin sur la période.":"Le Bitcoin fait mieux que ton portefeuille sur la période : "+fr(f.v/f.b,4)+" BTC au départ, "+fr(inB,4)+" BTC aujourd'hui.")+"</div></section>";
+  h+='<div class="card"><div class="sub">Base 100 au '+dfr(f.d)+' · <span style="color:var(--acc)">—</span> portefeuille · <span style="color:var(--blue)">—</span> Bitcoin</div>'
+    +chart([{v:rows.map(function(r){return r.b/f.b*100}),c:"#60A5FA"},{v:rows.map(function(r){return r.v/f.v*100}),c:"#F0B90B"}],function(v){return fr(v,0)},{xl:[{i:0,t:dfr(f.d).slice(0,5)},{i:rows.length-1,t:dfr(l.d).slice(0,5)}]})+"</div>";
+  h+='<div class="card"><div class="scroll"><table><thead><tr><th>Date</th><th>Valeur</th><th>BTC</th><th>En BTC</th></tr></thead><tbody>'+rows.slice().reverse().map(function(r){return"<tr><td>"+dfr(r.d)+"</td><td>"+usd(r.v,0)+"</td><td>"+fr(r.b,0)+"</td><td>"+fr(r.v/r.b,4)+"</td></tr>"}).join("")+"</tbody></table></div></div>";
+  return h+'<div class="sub">Calculé sur l\'historique de valeur du portefeuille (une ligne par jour) et la clôture du Bitcoin du même jour. Les achats et ventes de la période changent aussi la valeur : ce n\'est pas une performance pure.</div>'}
+
+/* ---------- branchement sur les écrans de l'appli ---------- */
+function paint(){if(MKV[view]&&typeof render==="function"){var y=window.scrollY;render();window.scrollTo(0,y)}}
+var MKV={mkt:vMkt,cyc:vCyc,news:vNews,fund:vFund,earn:vEarn,sim:vSim,pvb:vPvb};
+var AFTER={mkt:drawMkt,cyc:drawMkt,fund:drawFund,sim:simOut};
+window.MK={views:MKV,after:function(v){if(AFTER[v])try{AFTER[v]()}catch(e){console.error(e)}},
+  titles:{mkt:"Tendance",cyc:"Cycle",news:"Actus",fund:"Fondamental",earn:"Earn",sim:"Simulateur",pvb:"Portefeuille vs BTC"},
+  state:function(){return{mkt:MKT,alt:ALT,news:NEWS,fund:FUND,earn:EARN,pvb:PVB}},
+  loadMkt:loadMkt,loadNews:loadNews,fundamental:fundamental,loadEarn:loadEarn};
+document.addEventListener("click",function(e){var t=e.target;if(!t.closest)return;var b;
+  if((b=t.closest("[data-mk]"))){var a=b.dataset.mk;
+    if(a==="refresh"){if(view==="news")loadNews(true);else{if(view==="cyc"){altBusy=false;loadAlt(true)}loadMkt(true)}}
+    else if(a==="ask"){var m=FUND.res;if(!m)return;var tx="Fais-moi une analyse fondamentale de "+m.name+" ("+m.sym+") avec des sources récentes : qui est l'équipe et quel est son historique, que fait réellement le produit et qui l'utilise, quels sont les revenus ou l'usage mesurable, la concurrence, les risques, et ton avis argumenté sur le potentiel à long terme pour un investisseur spot.";
+      try{navigator.clipboard.writeText(tx).then(function(){toast("Copié : colle-le dans Claude.")},function(){toast(tx)})}catch(x){toast(tx)}}
+    else if(a==="simadd"){SIM.rows.push(["",""]);paint()}
+    else if(a==="simpx"){var p=D.px[SIM.sym];if(isFinite(p)){SIM.rows[0][0]=String(+(+p).toPrecision(6));paint()}}
+    return}
+  if((b=t.closest("[data-fund]"))){fundamental(b.dataset.fund);return}
+  if((b=t.closest("[data-earn]"))){loadEarn(b.dataset.earn);return}
+  if((b=t.closest("[data-eo]"))&&EARN.a){EARN.sel[EARN.a]=+b.dataset.eo;paint();return}});
+document.addEventListener("submit",function(e){var f=e.target;
+  if(f.id==="mk-fund"){e.preventDefault();e.stopImmediatePropagation();fundamental(cleanSym($("fund-sym").value))}
+  else if(f.id==="mk-earn"){e.preventDefault();e.stopImmediatePropagation();loadEarn($("earn-sym").value)}},true);
+document.addEventListener("input",function(e){var t=e.target;if(t.dataset&&t.dataset.sim){var i=parseInt(t.dataset.sim,10),k=/p$/.test(t.dataset.sim)?0:1;SIM.rows[i][k]=t.value;simOut()}});
+document.addEventListener("change",function(e){if(e.target.id==="sim-sym"){SIM.sym=e.target.value;paint()}});
+})();
+
+</script>
+</body>
+</html>

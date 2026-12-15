@@ -1,0 +1,58 @@
+name: Radar Spot · APK
+# Separate app (package com.amine.radarspot, 15/12/2026): Radar Portefeuille plus the market tools of Radar Trades, nothing about futures,
+# public data only, never an order. Checks first, then an unsigned build, then the 2026 signing key of Radar Trades.
+# Published as a release tagged spot-v<run> (pre-release from a branch), never marked "latest", so the Radar Trades download link does not change.
+on:
+  push:
+    branches: [main, radar-spot]
+    paths: ["spot/**", "tools/spot/**", "tools/portefeuille/*.csv", "tests/spot/**", ".github/workflows/spot-build.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Page up to date, import totals, page tests
+        run: |
+          set -o pipefail
+          node tools/spot/build.js --check
+          pip install --quiet openpyxl
+          mkdir -p "$RUNNER_TEMP/pw" && (cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --silent playwright@1 && npx playwright install --with-deps chromium >/dev/null)
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/spot/run.js 2>&1 | tee tests.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build (unsigned)
+        run: gradle :spot:assembleRelease --no-daemon 2>&1 | tail -20
+      - name: Sign and verify
+        env:
+          RADAR_SIGNING_KEY: ${{ secrets.RADAR_SIGNING_KEY }}
+        run: |
+          set -eo pipefail
+          [ -n "$RADAR_SIGNING_KEY" ] || { echo "::error::Secret RADAR_SIGNING_KEY absent"; exit 1; }
+          umask 077 && mkdir -p "$RUNNER_TEMP/sign" && echo "$RADAR_SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/sign/new.p12"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 spot/build/outputs/apk/release/spot-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/sign/new.p12" --ks-key-alias radar2026 --ks-pass pass:radar-trades-signing --out radar-spot.apk aligned.apk
+          rm -rf "$RUNNER_TEMP/sign"
+          "$BT/apksigner" verify -v --print-certs radar-spot.apk 2>&1 | tee signature.txt
+          "$BT/aapt2" dump badging radar-spot.apk | head -2 | tee -a signature.txt
+          sha256sum radar-spot.apk | tee -a signature.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf 'Radar Spot, build %s, révision %s.\n\nTests : %s\n\nInstallation : télécharge radar-spot.apk puis ouvre-le. Appli séparée : elle s'"'"'installe à côté de Radar Trades et de Radar Portefeuille, sans rien y changer.\n' \
+            "${{ github.run_number }}" "$GITHUB_SHA" "$(tail -1 tests.txt)" > notes.txt
+          PRE=""; [ "$GITHUB_REF" = "refs/heads/main" ] || PRE="--prerelease"
+          gh release create "spot-v${{ github.run_number }}" radar-spot.apk signature.txt tests.txt --target "$GITHUB_SHA" $PRE \
+            --title "Radar Spot · build ${{ github.run_number }}" --notes-file notes.txt --latest=false
