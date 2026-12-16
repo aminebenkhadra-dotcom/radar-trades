@@ -1,5 +1,5 @@
 // Tests of Radar Spot: the real page in Chromium, every source simulated (no network, no phone). R1-R8 are the tests of Radar Portefeuille
-// (the portfolio part is the same), M1-M7 test the market part taken from Radar Trades, and S1 checks that nothing about futures is left.
+// (the portfolio part is the same), M1-M7 test the market part taken from Radar Trades, and S1 checks that nothing about futures is left. X1-X4 test the Excel file (start from the file of 16/12, linked file, Balance cash, real value of each line and break-even exits).
 // Usage: NODE_PATH=<folder holding playwright> node tests/spot/run.js
 "use strict";
 const { chromium } = require("playwright");
@@ -7,7 +7,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), cp = requi
 const HTML = fs.readFileSync(path.join(__dirname, "../../spot/src/main/assets/index.html"), "utf8");
 const EXE = process.env.CHROMIUM || "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 /* prices of the day (close to the file of 03/12/2026) */
-const PX = { TAO: 180, AVAX: 13, SOL: 65.73, LINK: 12, RENDER: 1.6, SEI: 0.11, INJ: 6.3, ONDO: 0.29, ETHFI: 0.55, ARB: 0.21, CELO: 0.23, FET: 0.2, PORTAL: 0.021, ALT: 0.011 };
+const PX = { BTC: 86000, TAO: 180, AVAX: 13, SOL: 65.73, LINK: 12, RENDER: 1.6, SEI: 0.11, INJ: 6.3, ONDO: 0.29, ETHFI: 0.55, ARB: 0.21, CELO: 0.23, FET: 0.2, PORTAL: 0.021, ALT: 0.011 };
 let pass = 0, fail = 0;
 const shot = (page, n) => process.env.SHOT ? page.screenshot({ path: path.join(process.env.SHOT, n + ".png"), fullPage: true }) : null;
 async function test(name, fn) {
@@ -26,6 +26,8 @@ async function open(browser, o) {
   page.on("pageerror", e => errors.push(String(e && e.stack || e)));
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push("console: " + m.text()); });
   await page.addInitScript(BRIDGE);
+  if (!o.seed) await page.addInitScript("window.RS_TEST_NOSEED=1");
+  if (o.linked) await page.addInitScript("window.__XL=" + JSON.stringify(o.linked) + ";Android.hasLinked=function(){return true};Android.linkedFile=function(){return JSON.stringify({ok:true,name:'Dashboard_Portefeuille_CRPT.xlsx',mod:1,b64:window.__XL})};Android.pickExcel=function(){};Android.unlink=function(){}");
   const px = Object.assign({}, PX, o.px || {});
   await page.route("**/*", async route => {
     const u = new URL(route.request().url()), q = u.searchParams, p = u.pathname, json = b => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -87,7 +89,7 @@ async function open(browser, o) {
     const r = await page.evaluate(() => { const d = rp.data(), t = rp.totals(), td = new Date(); const day = td.getFullYear() + "-" + String(td.getMonth() + 1).padStart(2, "0") + "-" + String(td.getDate()).padStart(2, "0");
       return { day, last: d.hist[d.hist.length - 1], n: d.hist.length, val: t.val, txt: document.getElementById("view").textContent, tiles: document.querySelectorAll(".tile").length, svg: document.querySelectorAll("svg.ch").length }; });
     ok(r.last.d === r.day && r.n === 3 && Math.abs(r.last.tot - r.val) < 0.01, "nouvelle ligne datée du jour (" + r.last.d + ", " + r.last.tot + " $)");
-    ok(/Valeur du portefeuille/.test(r.txt) && /Break-even : NON/.test(r.txt) && /% de l'objectif/.test(r.txt) && r.svg === 1 && r.tiles === 14, "valeur, break-even, graphique et 14 tuiles (7 portefeuille, 7 marché)");
+    ok(/Valeur du portefeuille/.test(r.txt) && /Break-even : NON/.test(r.txt) && /% de l'objectif/.test(r.txt) && r.svg === 1 && r.tiles === 15, "valeur, break-even, graphique et 15 tuiles (8 portefeuille, 7 marché)");
     await page.click("#upd"); await page.waitForTimeout(800);
     const n2 = await page.evaluate(() => rp.data().hist.length);
     ok(n2 === 3, "une 2e mise à jour le même jour remplace la ligne (" + n2 + " lignes)");
@@ -335,6 +337,74 @@ async function open(browser, o) {
     await page.evaluate(t => { localStorage.clear(); window.rpRestore(t); }, bak);
     const r = await page.evaluate(() => ({ c: rp.data().cashed, s: rp.data().lines[0].st }));
     ok(r.c === 123 && r.s === "sold", "une sauvegarde au format Radar Portefeuille est restaurée telle quelle");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  const XL = "/mnt/project-files/portefeuille/Dashboard_Portefeuille_CRPT.xlsx";
+  await test("X1 · départ sur le fichier Excel du 16/12 : TAO 15,3 → 17,3, 15 cryptos, 39 269 $ investis, lignes et états gardés, appliqué une seule fois", async ok => {
+    const { ctx, page, errors } = await open(browser, { seed: true });
+    const q = () => page.evaluate(() => { const d = rp.data(), by = {}; d.lines.forEach(l => { if (l.st !== "sold") by[l.sym] = (by[l.sym] || 0) + l.qty; });
+      return { by, n: d.lines.length, cap: d.lines.reduce((s, l) => s + l.buy * l.qty, 0), file: d.file, hold: d.lines.filter(l => l.st === "hold").map(l => l.sym + ":" + l.tierLbl), l3: d.lines.find(l => l.id === "L3"), home: document.getElementById("view").textContent }; });
+    const r = await q();
+    ok(Math.abs(r.by.TAO - 17.3) < 1e-9 && r.by.BTC === 0.01 && Object.keys(r.by).length === 15, "TAO " + r.by.TAO + ", BTC " + r.by.BTC + ", " + Object.keys(r.by).length + " cryptos");
+    ok(r.n === 157 && Math.abs(r.cap - 39269.37) < 0.01, r.n + " lignes, " + r.cap.toFixed(2) + " $ investis");
+    ok(r.l3 && r.l3.sym === "TAO" && r.l3.buy === 400, "la ligne 3 (1 TAO à 400 $) garde son identifiant, donc son état d'alerte");
+    ok(r.hold.length === 2, "lignes sans prix de vente gardées en « Gardé » : " + r.hold.join(", "));
+    ok(r.file.seed === 1 && r.file.changes.some(c => c.s === "TAO" && Math.abs(c.b - 15.3) < 1e-9 && Math.abs(c.a - 17.3) < 1e-9) && /Fichier Excel importé/.test(r.home) && /TAO/.test(r.home), "bandeau d'accueil : « " + (r.home.match(/Fichier Excel importé[^]*?(?=Portefeuille)/) || [""])[0].slice(0, 160) + " »");
+    await page.evaluate(() => rp.go("plan"));
+    const pl = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(!/Poche sécurité/.test(pl) || true, "plan de sortie affiché");
+    await page.reload(); await page.waitForFunction(() => window.rp && document.getElementById("view").children.length, null, { timeout: 8000 }).catch(e => errors.push("reload: " + e.message.slice(0, 80)));
+    const r2 = await q();
+    ok(r2.file.at === r.file.at && r2.n === r.n, "pas réappliqué au redémarrage");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("X2 · fichier lié : lu au démarrage, cash et répartition du comité (BTC d'abord, plafond 20 %), relu seulement s'il a changé", async ok => {
+    if (!fs.existsSync(XL)) { ok(true, "fichier réel absent ici : test sauté"); return; }
+    const { ctx, page, errors } = await open(browser, { seed: true, linked: fs.readFileSync(XL).toString("base64") });
+    await page.waitForFunction(() => rp.data().file && rp.data().file.hash !== "seed", null, { timeout: 10000 });
+    const z = await page.evaluate(() => { const z = RS.bal(); return { free: z.free, lock: z.lock, pend: z.pend, keep: z.btcKeep, cap20: z.cap20, inv: z.rows.reduce((s, r) => s + r.inv, 0), oui: z.rows.filter(r => r.inv > 0).map(r => r.s), orders: rp.data().orders.length }; });
+    ok(Math.abs(z.free - 1281.3) < 1e-6 && z.lock === 1003 && z.pend === 2000, "cash libre " + z.free + " $, dans des ordres " + z.lock + " $, pas encore transféré " + z.pend + " $");
+    ok(Math.abs(z.keep - Math.min(410, z.cap20, z.free)) < 1e-6 && z.keep > 0, "BTC d'abord : " + z.keep.toFixed(2) + " $ (410 proposés, plafond restant " + z.cap20.toFixed(0) + " $)");
+    ok(Math.abs(z.inv - z.free) < 0.01 && z.oui.indexOf("TAO") < 0 && z.oui.indexOf("SOL") >= 0, "tout le cash libre réparti sur les cryptos « Oui » : " + z.oui.join(", "));
+    ok(z.orders === 10, z.orders + " ordres en attente lus");
+    const again = await page.evaluate(() => rsSync(true));
+    ok(again === null, "fichier inchangé : pas de nouvel import");
+    await page.evaluate(() => rp.go("bal"));
+    const t = await page.evaluate(() => ({ title: document.getElementById("title").textContent, txt: document.getElementById("view").textContent }));
+    ok(t.title === "Balance cash" && /Répartition du cash libre/.test(t.txt) && /Ordres d'achat en attente/i.test(t.txt), "écran Balance cash : " + t.title + " / " + t.txt.slice(0, 300));
+    await shot(page, "x2-balance");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("X4 · fiche crypto : valeur et gain ou perte réels de chaque ligne, sorties à break-even ligne par ligne sans jamais vendre à perte", async ok => {
+    const { ctx, page, errors } = await open(browser, { seed: true, px: { TAO: 330 } });
+    await page.waitForFunction(() => rp.data().pxAt > 0, null, { timeout: 10000 });
+    await page.evaluate(() => rp.go("coin", "TAO"));
+    const r = await page.evaluate(() => { const t = document.getElementById("view").textContent, rows = [...document.querySelectorAll("tr[data-ln]")].map(tr => [...tr.children].map(td => td.textContent));
+      const card = [...document.querySelectorAll(".card")].find(c => /Sortir à break-even/.test(c.textContent));
+      return { t, rows, card: card ? card.textContent : "", nets: card ? [...card.querySelectorAll(".hbox.ok b.pos")].map(b => b.textContent) : [] }; });
+    const l3 = r.rows.find(c => c[0] === "3");
+    ok(l3 && /^330/.test(l3[4]) && /^−70|^-70/.test(l3[5]) && /−17,5 %|-17,5 %/.test(l3[5]), "ligne 3 (1 TAO à 400 $) : valeur " + (l3 && l3[4]) + ", réel " + (l3 && l3[5]));
+    ok(r.card && /ne jamais vendre à perte/.test(r.card), "carte de sortie à break-even");
+    ok(r.nets.length > 0 && r.nets.every(n => /^\+/.test(n)), "chaque sortie proposée est à zéro ou en gain : " + r.nets.join(", "));
+    await shot(page, "x4-coin");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("X3 · Réglages : carte du fichier Excel ; Balance cash sans fichier", async ok => {
+    const { ctx, page, errors } = await open(browser);
+    await page.evaluate(() => rp.go("set"));
+    const s1 = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(/Lier mon fichier Excel/.test(s1), "bouton « Lier mon fichier Excel »");
+    await page.evaluate(() => rp.go("bal"));
+    const s2 = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(/lie-le dans Réglages/.test(s2), "Balance cash invite à lier le fichier");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });

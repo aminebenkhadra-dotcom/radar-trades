@@ -15,3 +15,9 @@ sans rien de ce qui touche aux futures.
 - Données publiques seulement (Binance Spot sans clé, CoinGecko, DefiLlama, OKX, flux d'actualités, peur et avidité, taux USD/MAD), jamais
   d'ordre, aucune connexion à un compte.
 - `node tools/spot/build.js` construit la page (et refuse toute trace de futures) ; `node tests/spot/run.js` la teste (16 tests).
+
+## Fichier Excel et Balance cash (16/12/2026)
+- `spot/excel.js` lit le fichier « Dashboard Portefeuille CRPT » (feuilles Composition Portefeuille, Suivi du portefeuille, Balance cash Krypton, Ordres en attente). Le fichier remplace les lignes ; les états du plan de sortie sont gardés.
+- Fichier lié (Réglages › Lier mon fichier Excel, permission Android persistante) : relu à chaque ouverture et à chaque contrôle en arrière-plan, importé seulement s'il a changé. « Ouvrir avec Radar Spot » importe aussi un fichier.
+- Au premier lancement, l'appli part de `tools/spot/fichier.json` (le fichier du 16/12 : lignes, rôles, historique ; pas le cash ni les ordres, ce dépôt étant public).
+- Écran Balance cash (répartition du comité, BTC d'abord) et, dans chaque fiche crypto, valeur et gain réels par ligne avec les sorties à break-even ligne par ligne.

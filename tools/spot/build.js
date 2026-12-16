@@ -18,12 +18,16 @@ if (Math.abs(ven - 52841) > 1) bad.push("ventes prévues " + ven.toFixed(2) + " 
 if (Math.abs(H[H.length - 1].tot - 10628.43) > 0.01) bad.push("valeur au 03/12 " + H[H.length - 1].tot);
 if (bad.length) { console.error("Import : " + bad.join(" ; ")); process.exit(1); }
 const page = fs.readFileSync(path.join(R, "spot", "page.html"), "utf8");
-const data = "var RP_LINES=" + JSON.stringify(L) + ";\nvar RP_HIST=" + JSON.stringify(H) + ";";
-const mjs = fs.readFileSync(path.join(R, "spot", "marche.js"), "utf8"), mcss = fs.readFileSync(path.join(R, "spot", "marche.css"), "utf8");
+/* the Excel file of 16/12/2026 read by spot/excel.js (tools/spot/fichier.json: lines, roles and history only; the cash and the orders come from the linked file, since this repository is public) */
+const F = JSON.parse(fs.readFileSync(path.join(__dirname, "fichier.json"), "utf8")), fq = {}; F.lines.forEach(l => fq[l.sym] = (fq[l.sym] || 0) + l.qty);
+if (Math.abs(fq.TAO - 17.3) > 1e-9 || Object.keys(fq).length !== 15) bad.push("fichier.json : TAO " + fq.TAO + ", " + Object.keys(fq).length + " cryptos");
+if (bad.length) { console.error("Import : " + bad.join(" ; ")); process.exit(1); }
+const data = "var RP_LINES=" + JSON.stringify(L) + ";\nvar RP_HIST=" + JSON.stringify(H) + ";\nvar RS_SEED=" + JSON.stringify({ v: 1, name: "Dashboard_Portefeuille_CRPT.xlsx (16/12/2026)", mod: Date.UTC(2026, 11, 16), x: F }) + ";";
+const xjs = fs.readFileSync(path.join(R, "spot", "excel.js"), "utf8"), mjs = fs.readFileSync(path.join(R, "spot", "marche.js"), "utf8"), mcss = fs.readFileSync(path.join(R, "spot", "marche.css"), "utf8");
 /* nothing about futures may reach the page: no futures host, no leverage, no liquidation, no funding */
-const banned = /fapi|futures\/data|levier|leverage|liquidation|funding|positionRisk/i, hit = (page + mjs + mcss).split("\n").filter(l => banned.test(l) && !/no futures host|nothing about futures|NOISE=|trading à levier|aucun levier|ni levier|Aucun futures|pas de levier|sans rien de ce qui touche|de levier, de shorts|leveraged tokens/i.test(l));
+const banned = /fapi|futures\/data|levier|leverage|liquidation|funding|positionRisk/i, hit = (page + mjs + mcss + xjs).split("\n").filter(l => banned.test(l) && !/no futures host|nothing about futures|NOISE=|trading à levier|aucun levier|ni levier|Aucun futures|pas de levier|sans rien de ce qui touche|de levier, de shorts|leveraged tokens/i.test(l));
 if (hit.length) { console.error("Futures dans la page : " + hit.map(l => l.trim().slice(0, 120)).join(" | ")); process.exit(1); }
-const out = page.replace("/*DATA*/", () => data).replace("/*MARCHE*/", () => mjs).replace("/*MARCHE_CSS*/", () => mcss), dst = path.join(R, "spot", "src", "main", "assets", "index.html");
+const out = page.replace("/*DATA*/", () => data).replace("/*MARCHE*/", () => mjs).replace("/*MARCHE_CSS*/", () => mcss).replace("/*EXCEL*/", () => xjs), dst = path.join(R, "spot", "src", "main", "assets", "index.html");
 if (process.argv.includes("--check")) {
   if (!fs.existsSync(dst) || fs.readFileSync(dst, "utf8") !== out) { console.error("index.html n'est pas à jour : node tools/spot/build.js"); process.exit(1); }
   console.log("Page à jour · 150 lignes, 14 cryptos, " + cap.toFixed(2) + " $ investis, " + ven.toFixed(2) + " $ de ventes prévues");

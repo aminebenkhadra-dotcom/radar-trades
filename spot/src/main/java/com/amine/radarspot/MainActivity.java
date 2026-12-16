@@ -24,7 +24,7 @@ import java.io.OutputStream;
 /** Radar Spot: follows Amine's spot portfolio. Reads Binance's public prices only: no key, no account, never an order. */
 public class MainActivity extends Activity {
     static final String PREFS = "watch";
-    private static final int REQ_SAVE = 11, REQ_OPEN = 12;
+    private static final int REQ_SAVE = 11, REQ_OPEN = 12, REQ_LINK = 13;
     private WebView web;
     private byte[] pending;
 
@@ -74,7 +74,34 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         web.loadUrl(Relay.HOME);
+        opened(getIntent());
         if (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("on", false)) startWatch();
+    }
+
+    /** « Ouvrir avec Radar Spot » on an Excel file: the page imports it once it is loaded */
+    private String openedB64;
+
+    private void opened(Intent i) {
+        if (i == null || !Intent.ACTION_VIEW.equals(i.getAction()) || i.getData() == null) return;
+        try {
+            openedB64 = Base64.encodeToString(Linked.bytes(this, i.getData()), Base64.NO_WRAP);
+            js("window.rsOpened&&window.rsOpened()");
+        } catch (Exception e) {
+            openedB64 = null;
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        opened(i);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        js("window.rsSync&&window.rsSync(false)");
     }
 
     private void startWatch() {
@@ -105,6 +132,17 @@ public class MainActivity extends Activity {
             }
             pending = null;
             js("window.rpSaved&&window.rpSaved(" + ok + ")");
+        } else if (req == REQ_LINK) {
+            boolean ok = false;
+            if (res == RESULT_OK && u != null) {
+                try {
+                    getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+                Linked.set(this, u);
+                ok = true;
+            }
+            js("window.rsLinked&&window.rsLinked(" + ok + ")");
         } else if (req == REQ_OPEN && res == RESULT_OK && u != null) {
             try (InputStream in = getContentResolver().openInputStream(u)) {
                 ByteArrayOutputStream b = new ByteArrayOutputStream();
@@ -194,6 +232,51 @@ public class MainActivity extends Activity {
                     js("window.rpSaved&&window.rpSaved(false)");
                 }
             });
+        }
+
+        /** the linked Excel file, read again now (JSON) */
+        @JavascriptInterface
+        public String linkedFile() {
+            return Linked.read(getApplicationContext(), Linked.get(getApplicationContext()));
+        }
+
+        @JavascriptInterface
+        public boolean hasLinked() {
+            return Linked.get(getApplicationContext()) != null;
+        }
+
+        @JavascriptInterface
+        public void unlink() {
+            Uri u = Linked.get(getApplicationContext());
+            if (u != null) {
+                try {
+                    getContentResolver().releasePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+            }
+            Linked.set(getApplicationContext(), null);
+        }
+
+        @JavascriptInterface
+        public void pickExcel() {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream"})
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            runOnUiThread(() -> {
+                try {
+                    startActivityForResult(i, REQ_LINK);
+                } catch (Exception e) {
+                    js("window.rsLinked&&window.rsLinked(false)");
+                }
+            });
+        }
+
+        /** the Excel file opened with « Ouvrir avec », handed over once */
+        @JavascriptInterface
+        public String openedFile() {
+            String b = openedB64;
+            openedB64 = null;
+            return b == null ? "" : b;
         }
 
         @JavascriptInterface

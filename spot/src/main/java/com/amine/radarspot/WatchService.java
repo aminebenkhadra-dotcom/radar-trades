@@ -157,6 +157,16 @@ public class WatchService extends Service {
         }
 
         @JavascriptInterface
+        public String linkedFile() {
+            return Linked.read(getApplicationContext(), Linked.get(getApplicationContext()));
+        }
+
+        @JavascriptInterface
+        public boolean hasLinked() {
+            return Linked.get(getApplicationContext()) != null;
+        }
+
+        @JavascriptInterface
         public void done(String summary) {
             final String line = new SimpleDateFormat("HH:mm", Locale.FRANCE).format(new Date()) + " · " + (summary == null ? "" : summary);
             getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).edit().putString("last", line).apply();
