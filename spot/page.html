@@ -122,9 +122,9 @@ function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(t
 
 /* ---------- données ---------- */
 function init(){var lines=RP_LINES.map(function(l){return{id:"L"+l[0],sym:l[1],line:l[0],date:l[2],orig:l[3],buy:l[4],qty:l[5],tier:l[6],sell:l[7],st:"armed",fee:0}});
-  return{v:1,lines:lines,tx:[],hist:RP_HIST.map(function(h){return JSON.parse(JSON.stringify(h))}),cashed:0,set:{fut:9700,rate:10,madGoal:60000,alerts:true},px:{},pxAt:0,last:{},port:{},fng:null,seq:1}}
+  return{v:1,lines:lines,tx:[],hist:RP_HIST.map(function(h){return JSON.parse(JSON.stringify(h))}),cashed:0,set:{fut:11100,rate:10,madGoal:60000,alerts:true},px:{},pxAt:0,last:{},port:{},fng:null,seq:1}}
 function load(){var o=null;try{o=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}if(!o||!Array.isArray(o.lines)){o=init();try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
-  o.set=o.set||{fut:9700,rate:10,madGoal:60000,alerts:true};o.px=o.px||{};o.last=o.last||{};o.port=o.port||{};o.tx=o.tx||[];o.hist=o.hist||[];D=o;
+  o.set=o.set||{fut:11100,rate:10,madGoal:60000,alerts:true};o.px=o.px||{};o.last=o.last||{};o.port=o.port||{};o.tx=o.tx||[];o.hist=o.hist||[];D=o;
   SYMS=[];D.lines.forEach(function(l){if(SYMS.indexOf(l.sym)<0)SYMS.push(l.sym)});return D}
 function save(){try{localStorage.setItem(K,JSON.stringify(D));return true}catch(e){toast("Enregistrement impossible : mémoire du téléphone pleine.");return false}}
 /* every change re-reads the stored data first: the background copy of the page may have written meanwhile */
@@ -231,6 +231,7 @@ function vHome(){var t=totals(),h=D.hist,last=h.length?h[h.length-1]:null,prev=n
   var hit=D.lines.filter(function(l){return l.st==="hit"||l.st==="slhit"}).length;if(hit)s+='<div class="hbox ok">'+hit+" ligne"+(hit>1?"s":"")+" du plan de sortie à traiter. <b>Plan de sortie</b></div>";
   if(D.file&&D.file.at&&Date.now()-D.file.at<36e5&&D.file.changes&&D.file.changes.length)s+='<div class="hbox ok">Fichier Excel importé le '+hm(D.file.at)+" : "+esc(window.RS?RS.changesText(D.file):"")+"</div>";
   s+='<div class="tiles">'+[["pf","Portefeuille",SYMS.length+" cryptos"],["buy","Ajouter un achat","prix Binance du moment"],["sell","Ajouter une vente","lignes vendues, gain réalisé"],["plan","Plan de sortie",D.lines.filter(function(l){return l.st==="armed"}).length+" alertes en attente"],["hist","Historique",D.tx.length+" opérations"],["bal","Balance cash","cash, répartition du comité"],["apport","Apports",fr(D.tx.filter(function(x){return x.type==="apport"}).reduce(function(s,x){return s+x.mad},0),0)+" / "+fr(D.set.madGoal,0)+" MAD"],["set","Réglages","export, sauvegarde"]].map(function(x){return'<button type="button" class="tile" data-go="'+x[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[x[0]]+"</svg><b>"+x[1]+"</b><span>"+x[2]+"</span></button>"}).join("")+"</div>";
+  if(window.CM)s+=CM.home();
   s+='<h2 class="secth">Marché et outils</h2><div class="tiles mkt">'+[["mkt","Tendance","le marché sur chaque période"],["cyc","Cycle","phase, saison des altcoins"],["news","Actus","à impact, tes cryptos"],["fund","Fondamental","solidité d'une crypto"],["earn","Earn","faire rapporter tes cryptos"],["sim","Simulateur","prix moyen avant d'acheter"],["pvb","Portefeuille vs BTC","valeur en Bitcoin"]].map(function(x){return'<button type="button" class="tile" data-go="'+x[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[x[0]]+"</svg><b>"+x[1]+"</b><span>"+x[2]+"</span></button>"}).join("")+"</div>";
   return s}
 
@@ -369,7 +370,7 @@ function vApport(){var A=D.tx.filter(function(x){return x.type==="apport"}),mad=
 
 /* ---------- réglages, export, sauvegarde ---------- */
 function vSet(){var w=NATIVE&&Android.watching&&Android.watching();
-  return'<form id="fset"><div class="f"><label>Pertes passées à récupérer ($)</label><input id="g-fut" inputmode="decimal" value="'+fr(D.set.fut,2).replace(/\s/g,"")+'"><div class="sub">Comptées dans l\'objectif de break-even (9 700 $ décidés le 06/12/2026). Mets 0 pour ne viser que le capital investi.</div></div>'
+  return'<form id="fset"><div class="f"><label>Pertes passées à récupérer ($)</label><input id="g-fut" inputmode="decimal" value="'+fr(D.set.fut,2).replace(/\s/g,"")+'"><div class="sub">Comptées dans l\'objectif de break-even (9 700 $ décidés le 06/12/2026 + 1 400 $ perdus sur une crypto NFT délistée, ajoutés le 18/12/2026). Mets 0 pour ne viser que le capital investi.</div></div>'
     +'<div class="two"><div class="f"><label>Taux 1 $ = … MAD</label><input id="g-rate" inputmode="decimal" value="'+fr(D.set.rate,4).replace(/\s/g,"")+'"></div><div class="f"><label>Apports prévus (MAD)</label><input id="g-mad" inputmode="decimal" value="'+fr(D.set.madGoal,0).replace(/\s/g,"")+'"></div></div>'
     +'<button type="submit" class="btn ghost">Enregistrer</button></form>'
     +'<div class="card"><b>Alertes en arrière-plan</b><div class="sub">'+(NATIVE?(w?"Actives : contrôle toutes les 30 minutes, valeur du jour notée une fois par jour."+(Android.lastCheck&&Android.lastCheck()?" Dernier contrôle "+esc(Android.lastCheck()):""):"Coupées."):"Disponibles dans l'application Android.")+'</div><button type="button" class="btn small" id="g-watch">'+(w?"Couper les alertes":"Activer les alertes")+'</button><button type="button" class="btn small ghost" id="g-test">Tester la notification</button></div>'
@@ -442,6 +443,9 @@ if(!BG){render();setTimeout(function(){if(window.rsSync)rsSync(false)},50);if(NA
 </script>
 <script>
 /*EXCEL*/
+</script>
+<script>
+/*COMITE*/
 </script>
 </body>
 </html>

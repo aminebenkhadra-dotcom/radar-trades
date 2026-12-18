@@ -1,5 +1,5 @@
 // Tests of Radar Spot: the real page in Chromium, every source simulated (no network, no phone). R1-R8 are the tests of Radar Portefeuille
-// (the portfolio part is the same), M1-M7 test the market part taken from Radar Trades, and S1 checks that nothing about futures is left. X1-X4 test the Excel file (start from the file of 16/12, linked file, Balance cash, real value of each line and break-even exits).
+// (the portfolio part is the same), C1-C5 test the committee tools of 18/12/2026, M1-M7 test the market part taken from Radar Trades, and S1 checks that nothing about futures is left. X1-X4 test the Excel file (start from the file of 16/12, linked file, Balance cash, real value of each line and break-even exits).
 // Usage: NODE_PATH=<folder holding playwright> node tests/spot/run.js
 "use strict";
 const { chromium } = require("playwright");
@@ -76,7 +76,7 @@ async function open(browser, o) {
     ok(Math.round(r.pl) === 52841, "ventes prévues " + r.pl.toFixed(2) + " $");
     ok(r.h[0] === "2026-12-02:11128.15" && r.h[1] === "2026-12-03:10628.43", "historique de départ " + r.h.slice(0, 2).join(", "));
     ok(r.l3.sym === "TAO" && r.l3.buy === 400 && r.l3.qty === 1 && r.l3.sell === 456 && r.l3.tier === 3, "ligne 3 : 1 TAO acheté 400 $, P3 à 456 $");
-    ok(Math.abs(r.goal - (37553.57 + 9700)) < 0.01, "objectif de break-even 47 253,57 $ (capital + 9 700 $)");
+    ok(Math.abs(r.goal - (37553.57 + 11100)) < 0.01, "objectif de break-even 48 653,57 $ (capital + 9 700 $ + 1 400 $ de la crypto NFT délistée)");
     ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
     await ctx.close();
   });
@@ -89,7 +89,7 @@ async function open(browser, o) {
     const r = await page.evaluate(() => { const d = rp.data(), t = rp.totals(), td = new Date(); const day = td.getFullYear() + "-" + String(td.getMonth() + 1).padStart(2, "0") + "-" + String(td.getDate()).padStart(2, "0");
       return { day, last: d.hist[d.hist.length - 1], n: d.hist.length, val: t.val, txt: document.getElementById("view").textContent, tiles: document.querySelectorAll(".tile").length, svg: document.querySelectorAll("svg.ch").length }; });
     ok(r.last.d === r.day && r.n === 3 && Math.abs(r.last.tot - r.val) < 0.01, "nouvelle ligne datée du jour (" + r.last.d + ", " + r.last.tot + " $)");
-    ok(/Valeur du portefeuille/.test(r.txt) && /Break-even : NON/.test(r.txt) && /% de l'objectif/.test(r.txt) && r.svg === 1 && r.tiles === 15, "valeur, break-even, graphique et 15 tuiles (8 portefeuille, 7 marché)");
+    ok(/Valeur du portefeuille/.test(r.txt) && /Break-even : NON/.test(r.txt) && /% de l'objectif/.test(r.txt) && r.svg === 1 && r.tiles === 20, "valeur, break-even, graphique et 20 tuiles (8 portefeuille, 5 comité, 7 marché)");
     await page.click("#upd"); await page.waitForTimeout(800);
     const n2 = await page.evaluate(() => rp.data().hist.length);
     ok(n2 === 3, "une 2e mise à jour le même jour remplace la ligne (" + n2 + " lignes)");
@@ -221,6 +221,92 @@ async function open(browser, o) {
   });
 
   const view = page => page.evaluate(() => document.getElementById("view").textContent);
+  await test("C1 · paliers du comité : plan BTC / ETH du 17/12 et alerte TAO, distance au prix, notification quand un palier est touché (mèche), réarmer", async ok => {
+    const { ctx, page, errors } = await open(browser, { seed: true, px: { BTC: 42900, ETH: 1365 }, wick: { TAO: 210 } });
+    const pal = await page.evaluate(() => CM.data().pal.map(l => l.sym + " " + l.px + " " + l.k));
+    ok(pal.length === 12 && pal.includes("BTC 40800 ordre") && pal.includes("ETH 1370 ordre") && pal.includes("ETH 900 alerte") && pal.includes("TAO 209 alerte"), "12 paliers : " + pal.join(", "));
+    await page.evaluate(() => { const d = rp.data(); d.cm.last = { BTC: Date.now() - 36e5, ETH: Date.now() - 36e5, TAO: Date.now() - 36e5 }; localStorage.setItem("rp-data", JSON.stringify(d)); window.__N = []; });
+    const r = await page.evaluate(() => CM.check().then(ev => ({ ev: ev.filter(e => e.k === "pal").map(e => e.l.sym + " " + e.l.px), n: window.__N.filter(n => /a touché/.test(n.t)).map(n => n.t + " : " + n.x) })));
+    ok(r.ev.length === 3 && r.ev.includes("BTC 43000") && r.ev.includes("ETH 1370") && r.ev.includes("TAO 209"), "touchés : " + r.ev.join(", "));
+    ok(r.n.some(t => /^BTC a touché 43.000 \$ : Ordre du comité : 0,01 BTC/.test(t)), "notification BTC (« " + r.n[0] + " »)");
+    await page.evaluate(() => rp.go("pal"));
+    const v = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(/touché/.test(v) && /Réarmer/.test(v) && /ETH/.test(v), "écran des paliers avec les paliers touchés");
+    await page.click('[data-lvre^="BTC-ordre-43000"]');
+    ok(await page.evaluate(() => !CM.data().pal.find(l => l.id === "BTC-ordre-43000").hit), "réarmer remet le palier en attente");
+    await shot(page, "c1-paliers");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("C2 · break-even : PORTAL, SEI, CELO, ARB, ALT suivis ; notification au retour au prix moyen, une seule fois ; objectif avec 9 700 $ + 1 400 $", async ok => {
+    const { ctx, page, errors } = await open(browser, { seed: true });
+    const r0 = await page.evaluate(() => ({ be: CM.be().map(r => r.s), fut: rp.data().set.fut, avg: rp.coin("PORTAL").avg }));
+    ok(["PORTAL", "SEI", "CELO", "ARB", "ALT"].every(s => r0.be.includes(s)), "suivies : " + r0.be.join(", "));
+    ok(r0.fut === 11100, "pertes passées 11 100 $ (" + r0.fut + ")");
+    await page.evaluate(a => { const d = rp.data(); d.px.PORTAL = a * 1.01; d.cm.px.PORTAL = a * 1.01; localStorage.setItem("rp-data", JSON.stringify(d)); window.__N = []; }, r0.avg);
+    await page.route("**/api/v3/ticker/price*", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ symbol: "PORTALUSDT", price: String(r0.avg * 1.01) }]) }));
+    const n1 = await page.evaluate(() => CM.check().then(() => window.__N.filter(n => /prix moyen/.test(n.t)).map(n => n.t + " : " + n.x)));
+    ok(n1.length === 1 && /^PORTAL revenu à son prix moyen : .*sortir sans perte/.test(n1[0]), "notification : " + n1[0]);
+    const n2 = await page.evaluate(() => { window.__N = []; return CM.check().then(() => window.__N.filter(n => /prix moyen/.test(n.t)).length); });
+    ok(n2 === 0, "pas de seconde notification tant que le prix reste au-dessus");
+    await page.evaluate(() => rp.go("cmbe"));
+    const v = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(/atteint/.test(v) && /9 700 \$ \+ 1 400 \$/.test(v), "écran break-even");
+    await page.evaluate(() => rp.go("set"));
+    ok(/1 400 \$ perdus sur une crypto NFT/.test(await page.evaluate(() => document.getElementById("view").textContent)), "Réglages : 1 400 $ de la crypto NFT mentionnés");
+    await shot(page, "c2-breakeven");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("C3 · achats du mois : décembre 2026, gain ou perte de chaque achat au prix du jour, crypto par crypto", async ok => {
+    const { ctx, page, errors } = await open(browser, { seed: true, px: { PORTAL: 0.0154, TAO: 164 } });
+    await page.waitForFunction(() => rp.data().pxAt > 0, null, { timeout: 10000 });
+    const m = await page.evaluate(() => { const z = CM.month("2026-12"); return z.rows.map(b => b.s + " " + b.pct.toFixed(1)); });
+    ok(m.length === 7 && m.includes("PORTAL 54.0") && m.includes("TAO 13.1"), "achats de décembre : " + m.join(", "));
+    await page.evaluate(() => rp.go("mois"));
+    const v = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(/Achats de décembre 2026/.test(v) && /PORTAL/.test(v) && /\+54,0 %/.test(v), "écran des achats du mois");
+    await shot(page, "c3-mois");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("C4 · concentration : TAO au-dessus de 25 % = une notification et un signal sur l'accueil ; plafond modifiable", async ok => {
+    const { ctx, page, errors } = await open(browser, { seed: true, px: { TAO: 400 } });
+    await page.waitForFunction(() => rp.data().pxAt > 0, null, { timeout: 10000 });
+    const sh = await page.evaluate(() => CM.shares().rows[0]);
+    ok(sh.s === "TAO" && sh.w > 25, "TAO " + sh.w.toFixed(1) + " % du portefeuille");
+    const n = await page.evaluate(() => { window.__N = []; return CM.check().then(() => window.__N.filter(n => /^Concentration/.test(n.t)).map(n => n.t)); });
+    ok(n.length === 1 && /TAO/.test(n[0]), "notification : " + n[0]);
+    await page.evaluate(() => rp.go("home"));
+    const h = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(/Concentration : TAO/.test(h) && /Paliers du comité/.test(h) && /Préparer la séance/.test(h), "accueil : signal et section Comité");
+    await page.evaluate(() => rp.go("conc"));
+    await page.fill("#cm-cap", "80"); await page.click("#cm-fcap button[type=submit]");
+    ok(await page.evaluate(() => CM.data().cap === 80 && !/de trop/.test(document.getElementById("view").textContent)), "plafond passé à 80 %");
+    await shot(page, "c4-conc");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
+  await test("C5 · préparation de séance : comité du 01/01/2027, valeur, gagnants et perdants, décisions en suspens, résumé à copier ou enregistrer", async ok => {
+    const { ctx, page, errors } = await open(browser, { seed: true });
+    await page.waitForFunction(() => rp.data().pxAt > 0, null, { timeout: 10000 });
+    await page.evaluate(() => rp.go("seance"));
+    const v = await page.evaluate(() => document.getElementById("view").textContent);
+    ok(/Comité du 01\/01\/2027/.test(v) && /Gagnants/.test(v) && /Perdants/.test(v) && /Décisions en suspens/.test(v) && /PORTAL/.test(v), "écran de séance");
+    await page.fill("#cm-td", "Point test"); await page.click("#cm-ftd button[type=submit]");
+    const t = await page.evaluate(() => CM.text());
+    ok(/^PRÉPARATION DU COMITÉ DU 01\/01\/2027/.test(t) && /7\. Décisions en suspens/.test(t) && /\[ \] Point test/.test(t) && /11.100 \$ de pertes passées/.test(t), "résumé texte (" + t.split("\n").length + " lignes)");
+    await page.click("#cm-sv");
+    ok(await page.evaluate(() => window.__F && window.__F.n === "seance-2027-01-01.txt"), "enregistrement du résumé en .txt");
+    await shot(page, "c5-seance");
+    ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.slice(0, 3).join(" / ") : ""));
+    await ctx.close();
+  });
+
   await test("M1 · Tendance : score de fond, côté spot (aucun long ni short), périodes, tes cryptos sur 24 h, graphiques", async ok => {
     const { ctx, page, errors } = await open(browser);
     await page.click('[data-go="mkt"]');
